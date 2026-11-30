@@ -5,10 +5,10 @@ block_cipher = None
 
 
 a = Analysis(
-    ['script/chameleon_cli_main.py'],
-    pathex=[],
+    ['src/chameleonultra/cli/main.py'],
+    pathex=['src'],
     binaries=[
-        ("script/bin/*", "bin/"),
+        ("native/bin/*", "bin/"),
     ],
     datas=[],
     hiddenimports=[],

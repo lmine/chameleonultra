@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 
-import sys
 import re
 import unittest
 
-sys.path.append("..")
-
-from chameleon_cli_main import ChameleonCLI  # noqa: E402
-import chameleon_cli_unit  # noqa: E402
-from tests.output_grabber import OutputGrabber  # noqa: E402
+from chameleonultra.cli.main import ChameleonCLI
+from chameleonultra.tools.runner import check_tools
+from output_grabber import OutputGrabber
 
 
 class TestCLI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        chameleon_cli_unit.check_tools()
+        check_tools()
         cls.cli = ChameleonCLI()
 
     @classmethod

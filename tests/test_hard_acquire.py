@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 import os
-import sys
 import unittest
 
-sys.path.append("..")
-
-import hardnested_utils
-from chameleon_cmd import ChameleonCMD
-from chameleon_com import ChameleonCom
+from chameleonultra.protocol import ChameleonCMD, ChameleonSession
+from chameleonultra.protocol import crypto as hardnested_utils
 
 
 def open_test_device():
     port = os.environ.get("CHAMELEON_PORT")
     if not port:
         raise unittest.SkipTest("set CHAMELEON_PORT to run hardware tests")
-    return ChameleonCom().open(port)
+    return ChameleonSession().open(port)
 
 
 def test_hardnested_acquire():

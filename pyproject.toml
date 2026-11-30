@@ -3,38 +3,33 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "chameleon-ultra-cli"
+name = "chameleonultra"
 version = "2.0.0"
-description = "Standalone Python CLI client for the Chameleon Ultra"
+description = "Python protocol library, transports (USB/BLE/TCP), and CLI client for the Chameleon Ultra"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.9"
 dependencies = [
-    "colorama==0.4.6",
-    "prompt-toolkit==3.0.39",
-    "pyserial==3.5",
+    "bleak>=0.22.0",
+    "colorama>=0.4.6",
+    "prompt-toolkit>=3.0.39",
+    "pyserial>=3.5",
 ]
 
 [project.scripts]
-chameleon-cli = "chameleon_cli_main:main"
+chameleon-cli = "chameleonultra.cli.main:main"
 
-[tool.setuptools]
-package-dir = {"" = "script"}
-py-modules = [
-    "chameleon_cli_main",
-    "chameleon_cli_unit",
-    "chameleon_cmd",
-    "chameleon_com",
-    "chameleon_enum",
-    "chameleon_utils",
-    "crypto1",
-    "hardnested_utils",
-]
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--ignore=tests/test_ultra.py --ignore=tests/test_hard_acquire.py"
 
 [tool.pyrefly]
 project-includes = ["**/*"]
 project-excludes = ["**/.venv"]
-search-path = ["script"]
+search-path = ["src"]
 
 [dependency-groups]
 dev = [

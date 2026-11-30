@@ -2,8 +2,8 @@
 .venv/
 
 # Compiled native binaries and CMake build artifacts
-script/bin/
-src/out/
+native/bin/
+native/out/
 
 # Python cache and packaging artifacts
 __pycache__/

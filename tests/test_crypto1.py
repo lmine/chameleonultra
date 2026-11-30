@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
-import os
-import sys
 import unittest
-from crypto1 import Crypto1
+from chameleonultra.protocol.crypto import Crypto1
 
-CURRENT_DIR = os.path.split(os.path.abspath(__file__))[0]
-config_path = CURRENT_DIR.rsplit(os.sep, 1)[0]
-sys.path.append(config_path)
-print(config_path)
 
 
 class TestCrypto1(unittest.TestCase):

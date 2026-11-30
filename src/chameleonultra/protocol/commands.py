@@ -1,12 +1,50 @@
-import struct
+"""High-level typed command API for the Chameleon Ultra firmware protocol.
+
+Each method on :class:`ChameleonCMD` encodes command arguments into binary
+network-byte-order payloads (``struct.pack("!...", ...)``), sends the frame
+synchronously via :meth:`ChameleonSession.send_cmd_sync`, validates the
+returned status via :func:`expect_response`, and attaches parsed results to
+``resp.parsed``.
+
+Maintaining / Updating Firmware Commands
+----------------------------------------
+When firmware adds or changes a command:
+1. Add/update the numeric ID in :class:`~chameleonultra.protocol.enums.Command`
+   (and any new :class:`Status` or enum values).
+2. Add or update the corresponding method on :class:`ChameleonCMD`, keeping the
+   ``@expect_response(...)`` status list aligned with firmware return codes.
+3. Add a mock-transport unit test in ``tests/test_session.py``.
+"""
+
+from __future__ import annotations
+
 import ctypes
+import logging
+import struct
 from typing import Union
 
-import chameleon_com
-from chameleon_utils import expect_response, reconstruct_full_nt, parity_to_str
-from chameleon_enum import Command, SlotNumber, Status, TagSenseType, TagSpecificType
-from chameleon_enum import ButtonPressFunction, ButtonType, MifareClassicDarksideStatus
-from chameleon_enum import MfcKeyType, MfcValueBlockOperator
+from chameleonultra.protocol.codec import Response
+from chameleonultra.protocol.crypto import (
+    expect_response,
+    parity_to_str,
+    reconstruct_full_nt,
+)
+from chameleonultra.protocol.enums import (
+    ButtonPressFunction,
+    ButtonType,
+    Command,
+    MfcKeyType,
+    MfcValueBlockOperator,
+    MifareClassicDarksideStatus,
+    SlotNumber,
+    Status,
+    TagSenseType,
+    TagSpecificType,
+)
+from chameleonultra.protocol.exceptions import CommandInvalidError
+from chameleonultra.protocol.session import ChameleonSession
+
+logger = logging.getLogger("chameleonultra.protocol")
 
 CURRENT_VERSION_SETTINGS = 7
 
@@ -19,9 +57,9 @@ class ChameleonCMD:
     Chameleon cmd function
     """
 
-    def __init__(self, chameleon: chameleon_com.ChameleonCom):
+    def __init__(self, chameleon: ChameleonSession):
         """
-        :param chameleon: chameleon instance, @see chameleon_device.Chameleon
+        :param chameleon: Connected :class:`ChameleonSession` instance.
         """
         self.device = chameleon
 
@@ -35,8 +73,8 @@ class ChameleonCMD:
             resp.parsed = struct.unpack("!BB", resp.data)
         # older protocol, must upgrade!
         if resp.status == 0 and resp.data == b"\x00\x01":
-            print("Chameleon does not understand new protocol. Please update firmware")
-            return chameleon_com.Response(
+            logger.warning("Chameleon does not understand new protocol; please update firmware")
+            return Response(
                 cmd=Command.GET_APP_VERSION, status=Status.NOT_IMPLEMENTED
             )
         return resp
@@ -514,7 +552,7 @@ class ChameleonCMD:
                 [bitsCnt, b] = [bitsCnt - (b & 0b1), b >> 1]
         if bitsCnt < 1:
             # All sectorKey is masked
-            return chameleon_com.Response(
+            return Response(
                 cmd=Command.MF1_CHECK_KEYS_OF_SECTORS,
                 status=Status.HF_TAG_OK,
                 parsed={"status": Status.HF_TAG_OK},
@@ -1872,11 +1910,11 @@ class ChameleonCMD:
         """
         try:
             resp = self.device.send_cmd_sync(Command.GET_DEVICE_CAPABILITIES)
-        except chameleon_com.CMDInvalidException:
-            print(
-                "Chameleon does not understand get_device_capabilities command. Please update firmware"
+        except CommandInvalidError:
+            logger.warning(
+                "Chameleon does not understand get_device_capabilities command; please update firmware"
             )
-            return chameleon_com.Response(
+            return Response(
                 cmd=Command.GET_DEVICE_CAPABILITIES, status=Status.NOT_IMPLEMENTED
             )
         else:
@@ -2129,77 +2167,3 @@ class ChameleonCMD:
     def seos_write_emu_keys(self, auth: bytes, privenc: bytes, privmac: bytes):
         payload = auth + privenc + privmac
         return self.device.send_cmd_sync(Command.SEOS_WRITE_EMU_KEYS, payload)
-
-
-def test_fn():
-    # connect to chameleon
-    dev = chameleon_com.ChameleonCom()
-    try:
-        dev.open("com19")
-    except chameleon_com.OpenFailException:
-        dev.open("/dev/ttyACM0")
-
-    cml = ChameleonCMD(dev)
-    ver = cml.get_app_version()
-    print(f"Firmware number of application: {ver[0]}.{ver[1]}")
-    chip = cml.get_device_chip_id()
-    print(f"Device chip id: {chip}")
-
-    # change to reader mode
-    cml.set_device_reader_mode()
-
-    options = {
-        "activate_rf_field": 1,
-        "wait_response": 1,
-        "append_crc": 0,
-        "auto_select": 0,
-        "keep_rf_field": 1,
-        "check_response_crc": 0,
-    }
-
-    try:
-        # unlock 1
-        resp = cml.hf14a_raw(
-            options=options, resp_timeout_ms=1000, data=[0x40], bitlen=7
-        )
-
-        if resp[0] == 0x0A:
-            print("Gen1A unlock 1 success")
-            # unlock 2
-            resp = cml.hf14a_raw(options=options, resp_timeout_ms=1000, data=[0x43])
-            if resp[0] == 0x0A:
-                print("Gen1A unlock 2 success")
-                print("Start dump gen1a memory...")
-                # Transfer with crc
-                options["append_crc"] = 1
-                options["check_response_crc"] = 1
-                block = 0
-                while block < 64:
-                    # Tag read block cmd
-                    cmd_read_gen1a_block = [0x30, block]
-                    if block == 63:
-                        options["keep_rf_field"] = 0
-                    resp = cml.hf14a_raw(
-                        options=options, resp_timeout_ms=100, data=cmd_read_gen1a_block
-                    )
-
-                    print(f"Block {block} : {resp.hex()}")
-                    block += 1
-
-            else:
-                print("Gen1A unlock 2 fail")
-                raise
-        else:
-            print("Gen1A unlock 1 fail")
-            raise
-    except Exception:
-        options["keep_rf_field"] = 0
-        options["wait_response"] = 0
-        cml.hf14a_raw(options=options)
-
-    # disconnect
-    dev.close()
-
-
-if __name__ == "__main__":
-    test_fn()

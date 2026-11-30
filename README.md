@@ -1,63 +1,90 @@
-# Chameleon Ultra CLI (Standalone)
+# chameleonultra
 
-Standalone Python CLI client and companion native Mifare attack helper tools extracted from [RfidResearchGroup/ChameleonUltra](https://github.com/RfidResearchGroup/ChameleonUltra).
+Standalone Python protocol library, pluggable transports (USB serial, native BLE, TCP), and interactive CLI client for the **Chameleon Ultra / Lite**, extracted from [RfidResearchGroup/ChameleonUltra](https://github.com/RfidResearchGroup/ChameleonUltra) (commit `6009a5fb8adbb92d3efb548eaac9e501bd179801`) and restructured as a standard `src/`-layout Python package.
 
-- **Upstream repository:** https://github.com/RfidResearchGroup/ChameleonUltra
-- **Extracted commit SHA:** `6009a5fb8adbb92d3efb548eaac9e501bd179801`
 - **License:** GPL-3.0 (see [LICENSE](LICENSE))
+- **Protocol & firmware maintenance guide:** [docs/protocol.md](docs/protocol.md)
 
-## Prerequisites
+## Package Layout
 
-- [uv](https://docs.astral.sh/uv/)
-- For building the optional native Mifare C helper binaries (`script/bin/`): `gcc`/`g++`, `make`, OpenSSL development headers (`libssl-dev`), and CMake (`<4`, runnable via `uvx --from "cmake<4" cmake`)
-
-## Setup
-
-Create the virtual environment and install dependencies with `uv`:
-
-```bash
-uv sync
+```text
+src/chameleonultra/
+  protocol/     # Pure Sans-I/O frame codec, enums, typed commands, session, Crypto1
+  transports/   # Pluggable Transport ABC + USB Serial, native BLE (bleak), TCP
+  tools/        # Wrapper for optional compiled C Mifare attack binaries
+  cli/          # Interactive REPL & per-command modules (`chameleon-cli`)
+native/         # Optional CMake/C Mifare attack tools -> built into native/bin/
+driver/         # Linux udev rules
+docs/           # Wire protocol specification & maintenance guide
+tests/          # Unit & hardware-in-the-loop tests
 ```
 
-Include development tools (`pytest`, `ruff`, `pyrefly`):
+## Setup
 
 ```bash
 uv sync --dev
 ```
 
-## Running the CLI
+## Using the Python Package
 
-Interactive REPL:
+```python
+from chameleonultra import ChameleonCMD, ChameleonSession, BleTransport, SerialTransport
+
+# Over USB serial (auto-detect or explicit port)
+with ChameleonSession(SerialTransport("/dev/ttyACM0")) as session:
+    cmd = ChameleonCMD(session)
+    print("Firmware:", cmd.get_app_version())
+    print("Chip ID:", cmd.get_device_chip_id())
+
+# Over native Bluetooth Low Energy (Nordic UART Service)
+with ChameleonSession(BleTransport()) as session:
+    cmd = ChameleonCMD(session)
+    print("Battery:", cmd.get_battery_info())
+```
+
+You can also pass a target string directly (`session.open("usb")`, `session.open("ble")`, `session.open("ble:AA:BB:CC:DD:EE:FF")`, or `session.open("tcp:127.0.0.1:4321")`), or plug in any custom subclass of `chameleonultra.Transport`.
+
+## Running the CLI Client
 
 ```bash
+# Interactive REPL
 uv run chameleon-cli
+
+# Auto-connect on startup over USB or BLE
+uv run chameleon-cli --usb
+uv run chameleon-cli --ble
+uv run chameleon-cli --ble AA:BB:CC:DD:EE:FF
+uv run chameleon-cli -p tcp:127.0.0.1:4321
+
+# One-shot commands & protocol frame debug logging
+uv run chameleon-cli --usb -c "hw version" -c "hw battery"
+uv run chameleon-cli --debug --ble -c "hw chipid"
 ```
 
-One-shot command execution:
+Inside the interactive REPL:
 
-```bash
-uv run chameleon-cli -c "hw version"
-```
-
-Or run the script directly:
-
-```bash
-uv run python script/chameleon_cli_main.py
+```text
+hw connect                  # Auto-detect USB serial
+hw connect -p /dev/ttyACM0  # Explicit serial port
+hw connect --scan-ble       # Scan nearby Chameleon Ultra/Lite BLE devices
+hw connect --ble            # Connect to first Chameleon BLE device
+hw connect --ble <ADDRESS>  # Connect to specific BLE address
+hw connect -p tcp:host:port # Connect over TCP bridge
 ```
 
 ## Building Native Mifare Helper Binaries
 
-The native C tools (`nested`, `staticnested`, `darkside`, `mfkey32`, `mfkey32v2`, `mfkey64`, `staticnested_1nt`, `staticnested_2x1nt_rf08s`, `staticnested_2x1nt_rf08s_1key`, `mfulc_des_brute`, `hardnested`) are compiled into `script/bin/`:
+Optional C tools (`nested`, `staticnested`, `darkside`, `mfkey32`, `mfkey32v2`, `mfkey64`, `staticnested_1nt`, `staticnested_2x1nt_rf08s`, `staticnested_2x1nt_rf08s_1key`, `mfulc_des_brute`, `hardnested`) compile into `native/bin/`:
 
 ```bash
-mkdir -p src/out
-uvx --from "cmake<4" cmake -S src -B src/out -DCMAKE_BUILD_TYPE=Release
-uvx --from "cmake<4" cmake --build src/out --config Release --parallel
+mkdir -p native/out
+uvx --from "cmake<4" cmake -S native -B native/out -DCMAKE_BUILD_TYPE=Release
+uvx --from "cmake<4" cmake --build native/out --config Release --parallel
 ```
 
 ## Linux USB / udev Rules
 
-On Linux, install the udev rule to prevent ModemManager from grabbing the Chameleon Ultra serial port and to grant `dialout` group permissions:
+On Linux, install the udev rule to prevent ModemManager from probing the CDC-ACM serial port and to grant `dialout` group access without `sudo`:
 
 ```bash
 sudo cp driver/79-chameleon-usb-device-blacklist-dialout.rules /etc/udev/rules.d/
@@ -67,12 +94,11 @@ sudo udevadm trigger
 
 ## Running Tests
 
-Hardware-independent tests:
+Hardware-independent unit & CLI tests:
 
 ```bash
-uv run pytest script/tests/test_cli_entrypoint.py
-uv run python -m unittest script/tests/test_crypto1.py
-uv run python script/tests/test_jablotron_modulator.py
+uv run pytest
+uv run python tests/test_jablotron_modulator.py
 ```
 
-Hardware-in-the-loop tests (`script/tests/test_ultra.py`, `script/tests/test_hard_acquire.py`) require a physical Chameleon Ultra device connected over USB.
+Hardware-in-the-loop tests (`tests/test_ultra.py`, `tests/test_hard_acquire.py`) require a connected Chameleon Ultra device.
