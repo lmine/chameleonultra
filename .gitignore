@@ -1,0 +1,16 @@
+# Virtual environment
+.venv/
+
+# Compiled native binaries and CMake build artifacts
+script/bin/
+src/out/
+
+# Python cache and packaging artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/

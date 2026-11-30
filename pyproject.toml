@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chameleon-ultra-cli"
+version = "2.0.0"
+description = "Standalone Python CLI client for the Chameleon Ultra"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.9"
+dependencies = [
+    "colorama==0.4.6",
+    "prompt-toolkit==3.0.39",
+    "pyserial==3.5",
+]
+
+[project.scripts]
+chameleon-cli = "chameleon_cli_main:main"
+
+[tool.setuptools]
+package-dir = {"" = "script"}
+py-modules = [
+    "chameleon_cli_main",
+    "chameleon_cli_unit",
+    "chameleon_cmd",
+    "chameleon_com",
+    "chameleon_enum",
+    "chameleon_utils",
+    "crypto1",
+    "hardnested_utils",
+]
+
+[tool.pyrefly]
+project-includes = ["**/*"]
+project-excludes = ["**/.venv"]
+search-path = ["script"]
+
+[dependency-groups]
+dev = [
+    "pyrefly>=0.28.0",
+    "pytest>=8.0.0",
+    "ruff>=0.12.8",
+]
