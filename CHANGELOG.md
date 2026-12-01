@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.1](https://github.com/lmine/chameleonultra/compare/v1.0.0...v1.0.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **docs:** enable pymdownx.emoji for Material and Octicons icons ([5af6576](https://github.com/lmine/chameleonultra/commit/5af657646ffa351e13cad9d103f3dab153fe5f30))
+* **docs:** enable pymdownx.emoji for Material and Octicons icons ([994b229](https://github.com/lmine/chameleonultra/commit/994b229759054d25e929a8303a985d27a421d63d))
+
+
+### Documentation
+
+* convert docstrings to Google style, add type hints, and polish MkDocs ([283fa79](https://github.com/lmine/chameleonultra/commit/283fa79fc7deee8758e08ac78c841c718af43b3e))
+* convert docstrings to Google style, add type hints, and polish MkDocs ([42c4cee](https://github.com/lmine/chameleonultra/commit/42c4cee9f8f6817c69906e12c479df050a669813))
+
 ## 1.0.0 (2026-12-01)
 
 
