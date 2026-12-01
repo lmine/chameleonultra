@@ -102,3 +102,19 @@ uv run python tests/test_jablotron_modulator.py
 ```
 
 Hardware-in-the-loop tests (`tests/test_ultra.py`, `tests/test_hard_acquire.py`) require a connected Chameleon Ultra device.
+
+## CI & Releases
+
+- **CI (`.github/workflows/ci.yml`):** Runs on pushes to `main` and pull requests—linting + protocol decoupling checks, `pytest` across Linux (Python 3.10–3.13), macOS, and Windows, native CMake builds, and wheel build verification.
+- **Releases (`.github/workflows/release.yml`):** Triggered on version tags (`v*`)—verifies the tag matches `pyproject.toml`, runs tests, builds Python wheel/sdist + native helper archives (`linux-x86_64`, `macos-arm64`), and publishes a GitHub Release with `SHA256SUMS.txt`.
+
+To cut a release:
+
+1. Update `version` in `pyproject.toml` and `__version__` in `src/chameleonultra/__init__.py`.
+2. Commit the version bump and push `main`.
+3. Create and push the matching tag:
+
+```bash
+git tag v2.0.0
+git push origin v2.0.0
+```
