@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chameleonultra"
-version = "0.0.0"
+version = "1.0.0"
 description = "Python protocol library, transports (USB/BLE/TCP), and CLI client for the Chameleon Ultra"
 readme = "README.md"
 license = "GPL-3.0-or-later"
