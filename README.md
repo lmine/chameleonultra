@@ -106,15 +106,9 @@ Hardware-in-the-loop tests (`tests/test_ultra.py`, `tests/test_hard_acquire.py`)
 ## CI & Releases
 
 - **CI (`.github/workflows/ci.yml`):** Runs on pushes to `main` and pull requests—linting + protocol decoupling checks, `pytest` across Linux (Python 3.10–3.13), macOS, and Windows, native CMake builds, and wheel build verification.
-- **Releases (`.github/workflows/release.yml`):** Triggered on version tags (`v*`)—verifies the tag matches `pyproject.toml`, runs tests, builds Python wheel/sdist + native helper archives (`linux-x86_64`, `macos-arm64`), and publishes a GitHub Release with `SHA256SUMS.txt`.
+- **Releases (`.github/workflows/release.yml`):** Powered by **Release Please** (`release-please-config.json` & `.release-please-manifest.json`):
+  1. Use [Conventional Commits](https://www.conventionalcommits.org/) on `main` (`fix:` bumps patch, `feat:` bumps minor, `feat!:` / `BREAKING CHANGE:` bumps major).
+  2. Release Please automatically opens/updates a Release PR bumping `pyproject.toml`, `src/chameleonultra/__init__.py`, and `CHANGELOG.md`.
+  3. Merging the Release PR creates the `vX.Y.Z` tag and GitHub Release, then builds and attaches the Python wheel/sdist, native C helper archives (`linux-x86_64`, `macos-arm64`), and `SHA256SUMS.txt`.
 
-To cut a release:
-
-1. Update `version` in `pyproject.toml` and `__version__` in `src/chameleonultra/__init__.py`.
-2. Commit the version bump and push `main`.
-3. Create and push the matching tag:
-
-```bash
-git tag v2.0.0
-git push origin v2.0.0
-```
+> **GitHub repo setup:** Under **Settings → Actions → General → Workflow permissions**, enable **"Allow GitHub Actions to create and approve pull requests"** so Release Please can open Release PRs.
