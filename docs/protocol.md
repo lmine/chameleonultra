@@ -30,7 +30,7 @@ All transports (USB CDC-ACM serial, BLE Nordic UART Service, and TCP bridges) ca
 | `9`    | `N`  | `data`   | `bytes`    | Command-specific payload (`struct` big-endian by convention) |
 | `9+N`  | `1`  | `lrc3`   | `uint8`    | LRC over bytes `[0..8+N]` (covers header, LRC2, and payload) |
 
-Implemented in [`src/chameleonultra/protocol/codec.py`](../src/chameleonultra/protocol/codec.py).
+Implemented in [Protocol Codec & Session](api/protocol.md) (`src/chameleonultra/protocol/codec.py`).
 
 ---
 
@@ -65,19 +65,19 @@ Because `(sum(region) + lrc) & 0xFF == 0`, the streaming decoder (`FrameDecoder`
 
 ## 3. Transports
 
-All transports implement [`Transport`](../src/chameleonultra/transports/base.py) (`open`, `close`, `read`, `write`, `is_open`):
+All transports implement [`Transport`](api/transports.md) (`open`, `close`, `read`, `write`, `is_open`):
 
 | Transport | Class | Details |
 |-----------|-------|---------|
-| **USB Serial** | [`SerialTransport`](../src/chameleonultra/transports/serial.py) | USB CDC-ACM, VID `0x6868`, PID `0x8686`, baud `115200`, `DTR = True` |
-| **Native BLE** | [`BleTransport`](../src/chameleonultra/transports/ble.py) | Nordic UART Service (NUS) via `bleak`:<br>- Service: `6e400001-b5a3-f393-e0a9-e50e24dcca9e`<br>- TX (Host -> Device, write without response): `6e400002-b5a3-f393-e0a9-e50e24dcca9e`<br>- RX (Device -> Host, GATT notify): `6e400003-b5a3-f393-e0a9-e50e24dcca9e`<br>- Advertised names: `ChameleonUltra`, `ChameleonLite`<br>- Outgoing frames are chunked to the negotiated ATT MTU payload (`max(20, mtu - 3)`). |
-| **TCP** | [`TcpTransport`](../src/chameleonultra/transports/tcp.py) | Raw TCP byte stream (`tcp:<host>:<port>`). |
+| **USB Serial** | [`SerialTransport`](api/transports.md) | USB CDC-ACM, VID `0x6868`, PID `0x8686`, baud `115200`, `DTR = True` |
+| **Native BLE** | [`BleTransport`](api/transports.md) | Nordic UART Service (NUS) via `bleak`:<br>- Service: `6e400001-b5a3-f393-e0a9-e50e24dcca9e`<br>- TX (Host -> Device, write without response): `6e400002-b5a3-f393-e0a9-e50e24dcca9e`<br>- RX (Device -> Host, GATT notify): `6e400003-b5a3-f393-e0a9-e50e24dcca9e`<br>- Advertised names: `ChameleonUltra`, `ChameleonLite`<br>- Outgoing frames are chunked to the negotiated ATT MTU payload (`max(20, mtu - 3)`). |
+| **TCP** | [`TcpTransport`](api/transports.md) | Raw TCP byte stream (`tcp:<host>:<port>`). |
 
 ---
 
 ## 4. Command ID & Status Code Ranges
 
-Defined in [`src/chameleonultra/protocol/enums.py`](../src/chameleonultra/protocol/enums.py):
+Defined in [Enums & Exceptions](api/enums.md) (`src/chameleonultra/protocol/enums.py`):
 
 - **`Command` ranges**:
   - `1000 – 1999`: Device, slots, settings, battery, BLE pairing/bonds, capabilities, DFU
@@ -98,11 +98,11 @@ Defined in [`src/chameleonultra/protocol/enums.py`](../src/chameleonultra/protoc
 
 When upstream firmware adds or modifies a command:
 
-1. **Add enum values** in [`src/chameleonultra/protocol/enums.py`](../src/chameleonultra/protocol/enums.py):
+1. **Add enum values** in [Enums & Exceptions](api/enums.md) (`src/chameleonultra/protocol/enums.py`):
    - Add the new ID to `Command` (and any new `Status` or tag-type enums).
-2. **Add the typed method** on `ChameleonCMD` in [`src/chameleonultra/protocol/commands.py`](../src/chameleonultra/protocol/commands.py):
+2. **Add the typed method** on `ChameleonCMD` in [Commands (`ChameleonCMD`)](api/commands.md) (`src/chameleonultra/protocol/commands.py`):
    - Pack request bytes with `struct.pack("!...", ...)`.
    - Send via `self.device.send_cmd_sync(Command.YOUR_CMD, payload)`.
    - Decorate with `@expect_response(Status.SUCCESS)` (or `[Status.HF_TAG_OK, ...]` for RF commands) and populate `resp.parsed`.
-3. **Add unit tests** in [`tests/test_session.py`](../tests/test_session.py) using an in-memory mock transport to verify exact TX bytes and RX parsing.
+3. **Add unit tests** in `tests/test_session.py` using an in-memory mock transport to verify exact TX bytes and RX parsing.
 4. **Expose in the CLI** (if needed) under the matching group module in `src/chameleonultra/cli/commands/` (`hw.py`, `hf_14a.py`, `hf_mf.py`, `hf_mfu.py`, `hf_des.py`, `hf_seos.py`, `lf.py`, `emv.py`, `data.py`).

@@ -101,6 +101,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def get_git_version(self):
+        """Get the firmware build Git commit/tag string."""
         resp = self.device.send_cmd_sync(Command.GET_GIT_VERSION)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data.decode("utf-8")
@@ -108,6 +109,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def get_device_mode(self):
+        """Return ``True`` if the device is in Reader mode, ``False`` if Emulator mode."""
         resp = self.device.send_cmd_sync(Command.GET_DEVICE_MODE)
         if resp.status == Status.SUCCESS:
             (resp.parsed,) = struct.unpack("!?", resp.data)
@@ -124,6 +126,7 @@ class ChameleonCMD:
     # Note: Will return NOT_IMPLEMENTED if one tries to set reader mode on Lite
     @expect_response(Status.SUCCESS)
     def change_device_mode(self, mode):
+        """Switch device mode (``1`` = Reader mode, ``0`` = Tag Emulator mode)."""
         data = struct.pack("!B", mode)
         return self.device.send_cmd_sync(Command.CHANGE_DEVICE_MODE, data)
 
@@ -300,6 +303,7 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf0_ulc_auth(self, key: bytes):
+        """Authenticate against a Mifare Ultralight C tag with a 16-byte 3DES key."""
         assert len(key) == 16
         resp = self.device.send_cmd_sync(Command.MF0_ULC_AUTH, struct.pack("!16s", key))
         resp.parsed = resp.status == Status.HF_TAG_OK
@@ -307,6 +311,7 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf0_ulc_read(self, key: bytes, page: int, count: int):
+        """Read ``count`` pages starting at ``page`` from an authenticated Ultralight C tag."""
         assert len(key) == 16
         data = struct.pack("!16sBB", key, page, count)
         resp = self.device.send_cmd_sync(Command.MF0_ULC_READ, data)
@@ -315,6 +320,7 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf0_ulc_write(self, key: bytes, page: int, page_data: bytes):
+        """Write 4 bytes to ``page`` on an authenticated Ultralight C tag."""
         assert len(key) == 16
         assert len(page_data) == 4
         data = struct.pack("!16sB4s", key, page, page_data)
@@ -324,6 +330,7 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf0_ulc_set_key(self, old_key: bytes, new_key: bytes):
+        """Update the 16-byte 3DES authentication key on a Mifare Ultralight C tag."""
         assert len(old_key) == 16
         assert len(new_key) == 16
         data = struct.pack("!16s16s", old_key, new_key)
@@ -583,6 +590,7 @@ class ChameleonCMD:
 
     @expect_response([Status.HF_TAG_OK, Status.HF_TAG_NO, Status.MF_ERR_AUTH])
     def mf1_check_keys_on_block(self, block: int, key_type: int, keys: list[bytes]):
+        """Test a batch of candidate 6-byte keys against a single Mifare Classic block."""
         if key_type not in [0x60, 0x61]:
             raise ValueError("Wrong key type")
         if len(keys) < 1 or len(keys) > 83:
@@ -652,6 +660,7 @@ class ChameleonCMD:
     def mf1_static_encrypted_nested_acquire(
         self, backdoor_key, sector_count, starting_sector
     ):
+        """Acquire static encrypted nested nonces across sectors using a backdoor key."""
         data = struct.pack("!6sBB", backdoor_key, sector_count, starting_sector)
         resp = self.device.send_cmd_sync(
             Command.MF1_ENC_NESTED_ACQUIRE, data, timeout=30
@@ -694,7 +703,7 @@ class ChameleonCMD:
 
         The firmware installs a sniff callback into the HF14A stack for the
         requested duration, then returns all captured frames packed as:
-          [2 bytes: bit count, big-endian] [N bytes: frame data, ceil(bits/8)] ...
+        `[2 bytes: bit count, big-endian] [N bytes: frame data, ceil(bits/8)] ...`
 
         :param timeout_ms: Listen duration in ms (1-30000, default 5000)
         :return: Raw response — check .status and .data
@@ -717,7 +726,7 @@ class ChameleonCMD:
         milliseconds, then performs anticoll + SELECT + (optional RATS) +
         AUTH and packs all frames — synthesized anticoll plus the live
         AUTH/NT/NR||AR/AT — into the same buffer format used by hf14a_sniff:
-          [2 bytes: bit count, big-endian] [N bytes: frame data, ceil(bits/8)] ...
+        `[2 bytes: bit count, big-endian] [N bytes: frame data, ceil(bits/8)] ...`
         Bit 15 of the bit-count header: 0 = reader→card, 1 = card→reader.
 
         :param block:      target block number (0-255)
@@ -1594,6 +1603,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def get_all_slot_nicks(self):
+        """Return a list of ``{"hf": str, "lf": str}`` nicknames for all 8 slots."""
         resp = self.device.send_cmd_sync(Command.GET_ALL_SLOT_NICKS, b"")
 
         slots = []
@@ -2010,6 +2020,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def mf0_ntag_get_uid_magic_mode(self):
+        """Get whether Ultralight/NTAG magic UID mode is enabled on the active slot."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_UID_MAGIC_MODE)
         if resp.status == Status.SUCCESS:
             (resp.parsed,) = struct.unpack("!?", resp.data)
@@ -2017,12 +2028,14 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def mf0_ntag_set_uid_magic_mode(self, enabled: bool):
+        """Enable or disable Ultralight/NTAG magic UID mode on the active slot."""
         return self.device.send_cmd_sync(
             Command.MF0_NTAG_SET_UID_MAGIC_MODE, struct.pack("?", enabled)
         )
 
     @expect_response(Status.SUCCESS)
     def mf0_ntag_get_version_data(self):
+        """Get the 8-byte GET_VERSION response configured for the active MF0/NTAG slot."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_VERSION_DATA)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[:8]
@@ -2030,11 +2043,13 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def mf0_ntag_set_version_data(self, data: bytes):
+        """Set the 8-byte GET_VERSION response on the active MF0/NTAG slot."""
         assert len(data) == 8
         return self.device.send_cmd_sync(Command.MF0_NTAG_SET_VERSION_DATA, data)
 
     @expect_response(Status.SUCCESS)
     def mf0_ntag_get_signature_data(self):
+        """Get the 32-byte originality signature configured on the active MF0/NTAG slot."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_SIGNATURE_DATA)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[:32]
@@ -2042,6 +2057,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def mf0_ntag_set_signature_data(self, data: bytes):
+        """Set the 32-byte originality signature on the active MF0/NTAG slot."""
         assert len(data) == 32
         return self.device.send_cmd_sync(Command.MF0_NTAG_SET_SIGNATURE_DATA, data)
 
@@ -2077,11 +2093,13 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def set_ble_pairing_enable(self, enabled: bool):
+        """Enable or disable BLE passkey pairing requirement on the device."""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.SET_BLE_PAIRING_ENABLE, data)
 
     @expect_response(Status.SUCCESS)
     def mf1_get_field_off_do_reset(self):
+        """Return whether Mifare Classic emulation resets state on RF field loss."""
         resp = self.device.send_cmd_sync(Command.MF1_GET_FIELD_OFF_DO_RESET)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!B", resp.data)[0] == 1
@@ -2089,6 +2107,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def mf1_set_field_off_do_reset(self, enabled: bool):
+        """Configure whether Mifare Classic emulation resets state on RF field loss."""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF1_SET_FIELD_OFF_DO_RESET, data)
 
@@ -2111,6 +2130,7 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.SET_LONG_PRESS_THRESHOLD, data)
 
     def seos_read_emu_data(self):
+        """Read SEOS emulation payload, OID, tag, diversifier, and algorithm IDs from the active slot."""
         resp = self.device.send_cmd_sync(Command.SEOS_READ_EMU_DATA, None)
         resp.parsed = {}
 
@@ -2149,6 +2169,7 @@ class ChameleonCMD:
         hash_alg: int,
         encr_alg: int,
     ):
+        """Write SEOS emulation data fields and algorithm parameters to the active slot."""
         data = bytes([len(data)]) + data
         oid = bytes([len(oid)]) + oid
         tag = bytes([len(tag)]) + tag
@@ -2165,5 +2186,6 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def seos_write_emu_keys(self, auth: bytes, privenc: bytes, privmac: bytes):
+        """Write SEOS authentication, privacy encryption, and privacy MAC keys to the active slot."""
         payload = auth + privenc + privmac
         return self.device.send_cmd_sync(Command.SEOS_WRITE_EMU_KEYS, payload)

@@ -37,3 +37,8 @@ dev = [
     "pytest>=8.0.0",
     "ruff>=0.12.8",
 ]
+docs = [
+    "mkdocs>=1.6.0",
+    "mkdocs-material>=9.5.0",
+    "mkdocstrings[python]>=0.27.0",
+]

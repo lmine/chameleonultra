@@ -125,3 +125,21 @@ jobs:
 
       - name: Smoke-test built wheel in isolated environment
         run: uv run --isolated --no-project --with dist/*.whl chameleonultra --help
+
+  build-docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install documentation dependencies
+        run: uv sync --group docs --frozen
+
+      - name: Build MkDocs site (strict)
+        run: uv run --group docs mkdocs build --strict

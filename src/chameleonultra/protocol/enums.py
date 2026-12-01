@@ -494,6 +494,8 @@ class TagSpecificType(enum.IntEnum):
 
 @enum.unique
 class MifareClassicWriteMode(enum.IntEnum):
+    """Write-handling behavior for emulated Mifare Classic slots."""
+
     # Normal write
     NORMAL = 0
     # Send NACK to write attempts
@@ -529,6 +531,8 @@ class MifareClassicWriteMode(enum.IntEnum):
 
 @enum.unique
 class MifareUltralightWriteMode(enum.IntEnum):
+    """Write-handling behavior for emulated Mifare Ultralight / NTAG slots."""
+
     # Normal write
     NORMAL = 0
     # Send NACK to write attempts
@@ -564,6 +568,8 @@ class MifareUltralightWriteMode(enum.IntEnum):
 
 @enum.unique
 class MifareClassicPrngType(enum.IntEnum):
+    """Detected PRNG strength of a Mifare Classic tag nonce generator."""
+
     # the random number of the card response is fixed
     STATIC = 0
     # the random number of the card response is weak
@@ -583,6 +589,8 @@ class MifareClassicPrngType(enum.IntEnum):
 
 @enum.unique
 class MifareClassicDarksideStatus(enum.IntEnum):
+    """Status codes returned by Mifare Classic darkside nonce acquisition."""
+
     OK = 0
     # Darkside can't fix NT (PRNG is unpredictable)
     CANT_FIX_NT = 1
@@ -609,6 +617,8 @@ class MifareClassicDarksideStatus(enum.IntEnum):
 
 @enum.unique
 class AnimationMode(enum.IntEnum):
+    """LED wake/sleep animation mode on the Chameleon Ultra."""
+
     FULL = 0
     MINIMAL = 1
     SYMMETRIC = 3
@@ -627,18 +637,24 @@ class AnimationMode(enum.IntEnum):
 
 @enum.unique
 class ButtonType(enum.IntEnum):
+    """Physical button identifier (A or B) on the Chameleon Ultra."""
+
     A = ord("A")
     B = ord("B")
 
 
 @enum.unique
 class MfcKeyType(enum.IntEnum):
+    """Mifare Classic key type byte (0x60 = Key A, 0x61 = Key B)."""
+
     A = 0x60
     B = 0x61
 
 
 @enum.unique
 class ButtonPressFunction(enum.IntEnum):
+    """Action assigned to a short or long physical button press."""
+
     NONE = 0
     NEXTSLOT = 1
     PREVSLOT = 2
@@ -664,6 +680,8 @@ class ButtonPressFunction(enum.IntEnum):
 
 @enum.unique
 class MfcValueBlockOperator(enum.IntEnum):
+    """Mifare Classic value-block arithmetic command codes."""
+
     DECREMENT = 0xC0
     INCREMENT = 0xC1
     RESTORE = 0xC2
@@ -671,6 +689,8 @@ class MfcValueBlockOperator(enum.IntEnum):
 
 @enum.unique
 class BatteryHealth(enum.IntEnum):
+    """Coarse battery health classification derived from voltage/percentage."""
+
     CRITICAL = 0
     LOW = 1
     FAIR = 2
@@ -680,6 +700,8 @@ class BatteryHealth(enum.IntEnum):
 
 @enum.unique
 class HIDFormat(enum.IntEnum):
+    """Supported 125 kHz HID Prox / Wiegand card formats."""
+
     H10301 = 1
     IND26 = 2
     IND27 = 3
