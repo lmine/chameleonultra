@@ -48,7 +48,7 @@ if TYPE_CHECKING:
         open_transport,
     )
 
-__version__ = "2.0.0"  # x-release-please-version
+__version__ = "2.0.1"  # x-release-please-version
 
 _TRANSPORT_EXPORTS = {
     "BleTransport",
