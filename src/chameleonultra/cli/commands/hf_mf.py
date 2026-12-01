@@ -1,4 +1,4 @@
-"""CLI command module: ``hf_mf``."""
+"""CLI command module: `hf_mf`."""
 
 from __future__ import annotations
 
@@ -113,16 +113,7 @@ class HFMFNested(ReaderRequiredUnit):
     def recover_a_key(
         self, block_known, type_known, key_known, block_target, type_target
     ) -> Union[str, None]:
-        """
-            recover a key from key known.
-
-        :param block_known:
-        :param type_known:
-        :param key_known:
-        :param block_target:
-        :param type_target:
-        :return:
-        """
+        """Recover a sector key from a known key using static or classic nested attack."""
         # check nt level, we can run static or nested auto...
         nt_level = self.cmd.mf1_detect_prng()
         print(
@@ -230,13 +221,7 @@ class HFMFDarkside(ReaderRequiredUnit):
         return parser
 
     def recover_key(self, block_target, type_target):
-        """
-            Execute darkside acquisition and decryption.
-
-        :param block_target:
-        :param type_target:
-        :return:
-        """
+        """Execute darkside acquisition and decryption for a target block."""
         first_recover = True
         retry_count = 0
         while retry_count < 0xFF:
@@ -376,19 +361,23 @@ class HFMFHardNested(ReaderRequiredUnit):
         max_runs,
         max_attempts,
     ):
-        """
-        Recover a key using the HardNested attack via a nonce file, with dynamic MSB-based acquisition and restart on invalid sum.
+        """Recover a key using the HardNested attack via a nonce file.
 
-        :param slow_mode: Boolean indicating if slow mode should be used.
-        :param block_known: Known key block number.
-        :param type_known: Known key type (A or B).
-        :param key_known: Known key bytes.
-        :param block_target: Target key block number.
-        :param type_target: Target key type (A or B).
-        :param keep_nonce_file: Boolean indicating whether to keep the nonce file.
-        :param max_runs: Maximum number of acquisition runs per attempt.
-        :param max_attempts: Maximum number of full acquisition attempts.
-        :return: Recovered key as a hex string, or None if not found.
+        Uses dynamic MSB-based acquisition and restarts on an invalid parity sum.
+
+        Args:
+            slow_mode: Whether slow acquisition mode should be used.
+            block_known: Known key block number.
+            type_known: Known key type (A or B).
+            key_known: Known key bytes.
+            block_target: Target key block number.
+            type_target: Target key type (A or B).
+            keep_nonce_file: Whether to keep the temporary nonce file.
+            max_runs: Maximum number of acquisition runs per attempt.
+            max_attempts: Maximum number of full acquisition attempts.
+
+        Returns:
+            Recovered key as a hex string, or `None` if not found.
         """
         print(" - Starting HardNested attack...")
         nonces_buffer = bytearray()  # This will hold the final data for the file
@@ -2391,12 +2380,7 @@ class HFMFELog(DeviceRequiredUnit):
         return parser
 
     def decrypt_by_list(self, rs: list, uid_found_keys: set = set()):
-        """
-            Decrypt key from reconnaissance log list
-
-        :param rs:
-        :return:
-        """
+        """Decrypt reader keys from a reconnaissance log record list."""
         msg1 = f"  > {len(rs)} records => "
         msg2 = f"/{(len(rs) * (len(rs) - 1)) // 2} combinations. "
         msg3 = " key(s) found"

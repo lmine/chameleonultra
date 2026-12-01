@@ -28,8 +28,8 @@ _ANDROID = "android" in platform.release()
 def discover_serial_ports() -> list[str]:
     """Return serial device paths for connected Chameleon Ultra/Lite hardware.
 
-    Scans ``serial.tools.list_ports.comports()`` for ``VID == 0x6868`` and
-    includes a Windows/WSL fallback using ``powershell.exe`` when running under
+    Scans `serial.tools.list_ports.comports()` for `VID == 0x6868` and
+    includes a Windows/WSL fallback using `powershell.exe` when running under
     WSL.
     """
     ports: list[str] = []
@@ -68,13 +68,13 @@ def discover_serial_ports() -> list[str]:
 
 
 class SerialTransport(Transport):
-    """USB CDC-ACM / serial port transport backed by ``pyserial``.
+    """USB CDC-ACM / serial port transport backed by `pyserial`.
 
     Args:
-        port: Serial device path (e.g. ``"/dev/ttyACM0"`` or ``"COM3"``). If
-            ``None``, :meth:`open` auto-discovers the first Chameleon Ultra USB
-            device via :func:`discover_serial_ports`.
-        baudrate: Serial baud rate (defaults to ``115200``).
+        port: Serial device path (e.g. `"/dev/ttyACM0"` or `"COM3"`). If
+            `None`, `open` auto-discovers the first Chameleon Ultra USB
+            device via `discover_serial_ports`.
+        baudrate: Serial baud rate (defaults to `115200`).
     """
 
     def __init__(self, port: str | None = None, baudrate: int = DEFAULT_BAUDRATE) -> None:

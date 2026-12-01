@@ -9,7 +9,7 @@ from chameleonultra.transports.base import Transport
 
 
 class TcpTransport(Transport):
-    """Raw TCP stream transport (e.g. ``tcp:127.0.0.1:4321``).
+    """Raw TCP stream transport (e.g. `tcp:127.0.0.1:4321`).
 
     Args:
         host: Target hostname or IP address.

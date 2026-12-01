@@ -1,29 +1,31 @@
 """Chameleon Ultra firmware protocol enumerations and numeric wire codes.
 
-Command ID Ranges (``Command``)
+Command ID Ranges (`Command`)
 -------------------------------
-Firmware commands are grouped by 1000s in ``firmware/application/src/app_cmd.h``:
+Firmware commands are grouped by 1000s in `firmware/application/src/app_cmd.h`:
 
-* ``1000 - 1999``: Device, slot management, settings, battery, BLE, and DFU commands
-* ``2000 - 2999``: High-Frequency (13.56 MHz) Reader commands (ISO14443-A, MF1, MFU)
-* ``3000 - 3999``: Low-Frequency (125 kHz) Reader & T55xx writer commands
-* ``4000 - 4999``: High-Frequency (13.56 MHz) Tag Emulator commands
-* ``5000 - 5999``: Low-Frequency (125 kHz) Tag Emulator commands
-* ``6000 - 6999``: ISO14443-4 T=CL APDU / EMV emulation & reader commands
+* `1000 - 1999`: Device, slot management, settings, battery, BLE, and DFU commands
+* `2000 - 2999`: High-Frequency (13.56 MHz) Reader commands (ISO14443-A, MF1, MFU)
+* `3000 - 3999`: Low-Frequency (125 kHz) Reader & T55xx writer commands
+* `4000 - 4999`: High-Frequency (13.56 MHz) Tag Emulator commands
+* `5000 - 5999`: Low-Frequency (125 kHz) Tag Emulator commands
+* `6000 - 6999`: ISO14443-4 T=CL APDU / EMV emulation & reader commands
 
-Status Code Ranges (``Status``)
+Status Code Ranges (`Status`)
 -------------------------------
-* ``0x00 - 0x08``: HF (13.56 MHz) tag/reader statuses (``HF_TAG_OK`` = ``0x00``)
-* ``0x40 - 0x41``: LF (125 kHz) tag/reader statuses (``LF_TAG_OK`` = ``0x40``)
-* ``0x60 - 0x72``: Device/API statuses (``SUCCESS`` = ``0x68``)
+* `0x00 - 0x08`: HF (13.56 MHz) tag/reader statuses (`HF_TAG_OK` = `0x00`)
+* `0x40 - 0x41`: LF (125 kHz) tag/reader statuses (`LF_TAG_OK` = `0x40`)
+* `0x60 - 0x72`: Device/API statuses (`SUCCESS` = `0x68`)
 """
+
+from __future__ import annotations
 
 import enum
 
 
 @enum.unique
 class Command(enum.IntEnum):
-    """Numeric command IDs sent in the 16-bit ``cmd`` frame header."""
+    """Numeric command IDs sent in the 16-bit `cmd` frame header."""
 
     GET_APP_VERSION = 1000
     CHANGE_DEVICE_MODE = 1001
@@ -214,7 +216,7 @@ class Command(enum.IntEnum):
 
 @enum.unique
 class Status(enum.IntEnum):
-    """Numeric status codes returned in the 16-bit ``status`` response header."""
+    """Numeric status codes returned in the 16-bit `status` response header."""
 
     HF_TAG_OK = 0x00  # IC card operation is successful
     HF_TAG_NO = 0x01  # IC card not found
@@ -299,12 +301,12 @@ class SlotNumber(enum.IntEnum):
     SLOT_8 = 8
 
     @staticmethod
-    def to_fw(index: int):  # can be int or SlotNumber
+    def to_fw(index: int | SlotNumber) -> int:  # can be int or SlotNumber
         # SlotNumber() will raise error for us if index not in slot range
         return SlotNumber(index).value - 1
 
     @staticmethod
-    def from_fw(index: int):
+    def from_fw(index: int) -> "SlotNumber":
         # SlotNumber() will raise error for us if index not in fw range
         return SlotNumber(index + 1)
 
@@ -407,7 +409,7 @@ class TagSpecificType(enum.IntEnum):
     SEOS = 3001
 
     @staticmethod
-    def list(exclude_meta=True):
+    def list(exclude_meta: bool = True) -> list["TagSpecificType"]:
         return [
             t
             for t in TagSpecificType
@@ -419,13 +421,13 @@ class TagSpecificType(enum.IntEnum):
         ]
 
     @staticmethod
-    def list_hf():
+    def list_hf() -> list["TagSpecificType"]:
         return [
             t for t in TagSpecificType.list() if (t > TagSpecificType.TAG_TYPES_LF_END)
         ]
 
     @staticmethod
-    def list_lf():
+    def list_lf() -> list["TagSpecificType"]:
         return [
             t
             for t in TagSpecificType.list()
@@ -508,7 +510,7 @@ class MifareClassicWriteMode(enum.IntEnum):
     SHADOW_REQ = 4
 
     @staticmethod
-    def list(exclude_meta=True):
+    def list(exclude_meta: bool = True) -> list["MifareClassicWriteMode"]:
         return [
             m
             for m in MifareClassicWriteMode
@@ -545,7 +547,7 @@ class MifareUltralightWriteMode(enum.IntEnum):
     SHADOW_REQ = 4
 
     @staticmethod
-    def list(exclude_meta=True):
+    def list(exclude_meta: bool = True) -> list["MifareUltralightWriteMode"]:
         return [
             m
             for m in MifareUltralightWriteMode

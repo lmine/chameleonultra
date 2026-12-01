@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import TypeVar
+
 import colorama
+
+_T = TypeVar("_T")
 
 CR = colorama.Fore.RED
 CG = colorama.Fore.GREEN
@@ -14,7 +19,7 @@ C0 = colorama.Style.RESET_ALL
 
 
 def color_string(*args: tuple[str, str]) -> str:
-    """Concatenate ``(color, text)`` pairs and append a reset sequence."""
+    """Concatenate `(color, text)` pairs and append a reset sequence."""
     result = [f"{arg[0]}{arg[1]}" for arg in args]
     result.append(C0)
     return "".join(result)
@@ -58,8 +63,8 @@ def print_key_table(key_map: dict[str, dict[int, str]]) -> None:
     print(header_line)
 
 
-def tqdm_if_exists(iterator):
-    """Wrap ``iterator`` in ``tqdm`` if installed, otherwise return it unchanged."""
+def tqdm_if_exists(iterator: Iterable[_T]) -> Iterable[_T]:
+    """Wrap `iterator` in `tqdm` if installed, otherwise return it unchanged."""
     try:
         import tqdm
 

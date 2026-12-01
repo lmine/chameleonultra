@@ -1,4 +1,4 @@
-"""Root command tree and subgroup definitions for ``chameleonultra``."""
+"""Root command tree and subgroup definitions for `chameleonultra`."""
 
 from chameleonultra.cli.parser import CLITree
 

@@ -1,5 +1,6 @@
 site_name: chameleonultra
 site_description: Python protocol library, transports (USB/BLE/TCP), and CLI client for the Chameleon Ultra
+site_url: https://chameleonultra.readthedocs.io/
 repo_url: https://github.com/lmine/chameleonultra
 repo_name: lmine/chameleonultra
 
@@ -21,9 +22,14 @@ theme:
         icon: material/brightness-4
         name: Switch to light mode
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.indexes
+    - navigation.expand
     - navigation.sections
     - navigation.top
     - content.code.copy
+    - content.tabs.link
     - search.highlight
     - toc.follow
 
@@ -35,7 +41,10 @@ plugins:
           paths: [src]
           options:
             docstring_style: google
-            docstring_section_style: list
+            docstring_section_style: table
+            separate_signature: true
+            show_signature_annotations: true
+            signature_crossrefs: true
             show_source: true
             show_root_heading: true
             show_symbol_type_heading: true
@@ -45,10 +54,14 @@ plugins:
 
 markdown_extensions:
   - admonition
+  - attr_list
+  - md_in_html
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - toc:
       permalink: true
 
@@ -57,9 +70,10 @@ nav:
   - Guides:
       - Getting Started: getting-started.md
       - CLI Usage: cli.md
-      - Wire Protocol & Maintenance: protocol.md
+      - Cookbook: cookbook.md
+  - Protocol: protocol.md
   - API Reference:
-      - Overview: api/index.md
+      - api/index.md
       - Protocol Codec & Session: api/protocol.md
       - Commands (ChameleonCMD): api/commands.md
       - Enums & Exceptions: api/enums.md

@@ -11,8 +11,8 @@ Wire Frame Layout (Big-Endian / Network Byte Order)
     ------  ----  --------  --------  ------------------------------------------
       0       1   sof       uint8     Start-of-frame marker, always 0x11
       1       1   lrc1      uint8     LRC checksum of byte 0 (always 0xEF)
-      2       2   cmd       uint16BE  Command ID (see ``enums.Command``)
-      4       2   status    uint16BE  0x0000 in requests; ``enums.Status`` in responses
+      2       2   cmd       uint16BE  Command ID (see `enums.Command`)
+      4       2   status    uint16BE  0x0000 in requests; `enums.Status` in responses
       6       2   length    uint16BE  Payload length N in bytes (0 <= N <= 4096)
       8       1   lrc2      uint8     LRC checksum of header bytes [0..7]
       9       N   data      bytes     Command-specific payload (big-endian by convention)
@@ -25,10 +25,10 @@ Check) of all preceding bytes in its covered region::
 
     lrc = (0x100 - (sum(region) & 0xFF)) & 0xFF
 
-Because ``(sum(region) + lrc) & 0xFF == 0``, a receiver can validate each stage
+Because `(sum(region) + lrc) & 0xFF == 0`, a receiver can validate each stage
 immediately as bytes stream in over USB serial or fragmented BLE notifications.
 
-Example: ``ENTER_BOOTLOADER`` (``cmd = 1010 = 0x03F2``, ``status = 0``, ``len = 0``)::
+Example: `ENTER_BOOTLOADER` (`cmd = 1010 = 0x03F2`, `status = 0`, `len = 0`)::
 
     0x11                    # SOF
     0xEF                    # LRC1 = (0x100 - 0x11) & 0xFF
@@ -68,10 +68,10 @@ class Response:
     """Decoded response packet returned by a Chameleon Ultra device.
 
     Attributes:
-        cmd: Numeric command ID echoed by the device (see :class:`enums.Command`).
-        status: Numeric status code returned by the device (see :class:`enums.Status`).
-        data: Raw payload bytes (empty ``b""`` if payload length was 0).
-        parsed: Optional structured value attached by :class:`commands.ChameleonCMD`.
+        cmd: Numeric command ID echoed by the device (see `enums.Command`).
+        status: Numeric status code returned by the device (see `enums.Status`).
+        data: Raw payload bytes (empty `b""` if payload length was 0).
+        parsed: Optional structured value attached by `commands.ChameleonCMD`.
     """
 
     cmd: int
@@ -81,9 +81,9 @@ class Response:
 
 
 def lrc_calc(array: bytes | bytearray | memoryview) -> int:
-    """Compute the 8-bit two's-complement LRC checksum over ``array``.
+    """Compute the 8-bit two's-complement LRC checksum over `array`.
 
-    The returned value satisfies ``(sum(array) + lrc_calc(array)) & 0xFF == 0``.
+    The returned value satisfies `(sum(array) + lrc_calc(array)) & 0xFF == 0`.
     """
     return (0x100 - (sum(array) & 0xFF)) & 0xFF
 
@@ -92,15 +92,15 @@ def encode_frame(cmd: int, data: bytes | bytearray | None = None, status: int = 
     """Encode a command ID, status, and payload into a framed Chameleon wire packet.
 
     Args:
-        cmd: Firmware command ID (uint16, e.g. ``Command.GET_APP_VERSION``).
-        data: Optional payload bytes (up to :data:`DATA_MAX_LENGTH` bytes).
-        status: Optional 16-bit status field (``0`` for host requests).
+        cmd: Firmware command ID (uint16, e.g. `Command.GET_APP_VERSION`).
+        data: Optional payload bytes (up to `DATA_MAX_LENGTH` bytes).
+        status: Optional 16-bit status field (`0` for host requests).
 
     Returns:
         Complete binary frame ready to write to any transport.
 
     Raises:
-        ValueError: If ``len(data)`` exceeds :data:`DATA_MAX_LENGTH`.
+        ValueError: If `len(data)` exceeds `DATA_MAX_LENGTH`.
     """
     payload = bytes(data) if data is not None else b""
     if len(payload) > DATA_MAX_LENGTH:
@@ -133,12 +133,12 @@ class FrameDecoder:
     """Incremental Sans-I/O decoder for Chameleon Ultra response frames.
 
     Feed arbitrary byte chunks (1 byte from serial, 20-byte BLE notifications,
-    or full TCP segments) into :meth:`feed`. Whenever one or more valid frames
-    complete, they are returned as :class:`Response` instances.
+    or full TCP segments) into `feed`. Whenever one or more valid frames
+    complete, they are returned as `Response` instances.
 
     If a framing error occurs (missing SOF, bad LRC1/LRC2/LRC3, or oversized
     payload), the decoder logs a warning, clears its internal buffer, and
-    resynchronizes on the next valid ``0x11`` SOF byte.
+    resynchronizes on the next valid `0x11` SOF byte.
     """
 
     def __init__(self, max_length: int = DATA_MAX_LENGTH) -> None:
@@ -156,7 +156,7 @@ class FrameDecoder:
         self._length = 0
 
     def feed(self, chunk: bytes | bytearray) -> list[Response]:
-        """Consume ``chunk`` and return any complete, validated :class:`Response` objects."""
+        """Consume `chunk` and return any complete, validated `Response` objects."""
         responses: list[Response] = []
 
         for byte in chunk:

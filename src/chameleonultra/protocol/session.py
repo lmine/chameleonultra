@@ -1,27 +1,27 @@
 """Thread-safe framed request/response session over any pluggable Transport.
 
-``ChameleonSession`` (also aliased as ``ChameleonCom`` for backward compatibility)
-sits between the pure Sans-I/O wire codec (:mod:`chameleonultra.protocol.codec`)
-and byte-stream transports (:mod:`chameleonultra.transports`).
+`ChameleonSession` (also aliased as `ChameleonCom` for backward compatibility)
+sits between the pure Sans-I/O wire codec (`chameleonultra.protocol.codec`)
+and byte-stream transports (`chameleonultra.transports`).
 
 Threading Model
 ---------------
-When :meth:`ChameleonSession.open` opens a transport, three daemon threads run
-until :meth:`ChameleonSession.close` is called or the transport disconnects:
+When `ChameleonSession.open` opens a transport, three daemon threads run
+until `ChameleonSession.close` is called or the transport disconnects:
 
-1. **Receive thread** (``_receive_loop``): reads chunks from ``transport.read()``,
-   feeds them to :class:`~chameleonultra.protocol.codec.FrameDecoder`, and
-   dispatches completed :class:`~chameleonultra.protocol.codec.Response` objects
+1. **Receive thread** (`_receive_loop`): reads chunks from `transport.read()`,
+   feeds them to `chameleonultra.protocol.codec.FrameDecoder`, and
+   dispatches completed `chameleonultra.protocol.codec.Response` objects
    either to an async callback or to the waiting synchronous caller's
-   ``threading.Event``.
-2. **Transfer thread** (``_transfer_loop``): pulls queued request tasks,
-   registers their pending wait entry under ``_wait_lock``, and writes the
-   encoded wire frame via ``transport.write()``.
-3. **Timeout thread** (``_timeout_loop``): periodically checks pending requests
+   `threading.Event`.
+2. **Transfer thread** (`_transfer_loop`): pulls queued request tasks,
+   registers their pending wait entry under `_wait_lock`, and writes the
+   encoded wire frame via `transport.write()`.
+3. **Timeout thread** (`_timeout_loop`): periodically checks pending requests
    against their deadline and signals timeouts cleanly without polling busy-loops.
 
-All diagnostics go to ``logging.getLogger("chameleonultra.protocol")`` — this
-module never prints to stdout or calls ``sys.exit()``.
+All diagnostics go to `logging.getLogger("chameleonultra.protocol")` — this
+module never prints to stdout or calls `sys.exit()`.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ THREAD_BLOCKING_TIMEOUT: float = 0.1
 
 @dataclass
 class _PendingRequest:
-    """In-flight command tracking entry protected by ``_wait_lock``."""
+    """In-flight command tracking entry protected by `_wait_lock`."""
 
     cmd: int
     end_time: float
@@ -77,9 +77,9 @@ class _SendTask:
 class ChameleonSession:
     """Framed request/response session with a Chameleon Ultra device.
 
-    Can wrap an explicit :class:`~chameleonultra.transports.base.Transport`
-    instance or resolve a target string (serial port path, ``"usb"``, ``"ble"``,
-    ``"ble:<addr>"``, or ``"tcp:<host>:<port>"``) via :meth:`open`.
+    Can wrap an explicit `chameleonultra.transports.base.Transport`
+    instance or resolve a target string (serial port path, `"usb"`, `"ble"`,
+    `"ble:<addr>"`, or `"tcp:<host>:<port>"`) via `open`.
 
     Supports use as a context manager::
 
@@ -111,24 +111,24 @@ class ChameleonSession:
 
     @property
     def is_open(self) -> bool:
-        """Return ``True`` if a transport is attached and currently open."""
+        """Return `True` if a transport is attached and currently open."""
         return self.transport is not None and self.transport.is_open
 
     def isOpen(self) -> bool:
-        """Compatibility alias for :attr:`is_open`."""
+        """Compatibility alias for `is_open`."""
         return self.is_open
 
     def open(self, target: Union[Transport, str, None] = None) -> ChameleonSession:
         """Open a transport connection and start background I/O threads.
 
         Args:
-            target: A :class:`Transport` instance, a target string (serial port,
-                ``"usb"``, ``"ble"``, ``"ble:<addr>"``, ``"tcp:<host>:<port>"``),
-                or ``None`` to open the transport passed to ``__init__`` (or
+            target: A `Transport` instance, a target string (serial port,
+                `"usb"`, `"ble"`, `"ble:<addr>"`, `"tcp:<host>:<port>"`),
+                or `None` to open the transport passed to `__init__` (or
                 auto-detect USB if none was provided).
 
         Returns:
-            ``self`` for convenient chaining.
+            `self` for convenient chaining.
 
         Raises:
             OpenFailError: If opening the underlying transport fails.
@@ -185,7 +185,7 @@ class ChameleonSession:
         return self
 
     def check_open(self) -> None:
-        """Raise :class:`NotOpenError` if the session is not open."""
+        """Raise `NotOpenError` if the session is not open."""
         if not self.is_open:
             raise NotOpenError("Session is not open; call open() first.")
 
@@ -229,7 +229,7 @@ class ChameleonSession:
 
     @staticmethod
     def lrc_calc(array: Union[bytearray, bytes]) -> int:
-        """Compute the 8-bit LRC checksum (delegates to :func:`codec.lrc_calc`)."""
+        """Compute the 8-bit LRC checksum (delegates to `codec.lrc_calc`)."""
         from chameleonultra.protocol.codec import lrc_calc
 
         return lrc_calc(array)
@@ -238,7 +238,7 @@ class ChameleonSession:
     def make_data_frame_bytes(
         cmd: int, data: Union[bytes, None] = None, status: int = 0
     ) -> bytes:
-        """Encode a command frame (delegates to :func:`codec.encode_frame`)."""
+        """Encode a command frame (delegates to `codec.encode_frame`)."""
         return encode_frame(cmd, data, status)
 
     def _receive_loop(self) -> None:
@@ -378,13 +378,13 @@ class ChameleonSession:
         """Queue a command frame for asynchronous transmission.
 
         Args:
-            cmd: Command ID (see :class:`~chameleonultra.protocol.enums.Command`).
+            cmd: Command ID (see `chameleonultra.protocol.enums.Command`).
             data: Optional raw payload bytes.
-            status: Optional 16-bit status header value (normally ``0``).
-            callback: Optional ``callback(cmd, status, data)`` invoked on reply
-                or timeout (where ``status`` and ``data`` are ``None``).
+            status: Optional 16-bit status header value (normally `0`).
+            callback: Optional `callback(cmd, status, data)` invoked on reply
+                or timeout (where `status` and `data` are `None`).
             timeout: Seconds before the command times out.
-            close: If ``True``, close the session right after sending (used for DFU).
+            close: If `True`, close the session right after sending (used for DFU).
         """
         self.check_open()
         self._log_tx(cmd, status, data)
@@ -418,9 +418,9 @@ class ChameleonSession:
 
         Raises:
             NotOpenError: If the session is closed before or during the call.
-            CommandInvalidError: If ``self.commands`` is populated and ``cmd`` is
-                not supported, or if the device replies with ``Status.INVALID_CMD``.
-            TimeoutError: If no response arrives within ``timeout`` seconds.
+            CommandInvalidError: If `self.commands` is populated and `cmd` is
+                not supported, or if the device replies with `Status.INVALID_CMD`.
+            TimeoutError: If no response arrives within `timeout` seconds.
         """
         if self.commands and cmd not in self.commands:
             raise CommandInvalidError(

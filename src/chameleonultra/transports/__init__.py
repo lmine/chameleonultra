@@ -26,16 +26,16 @@ from chameleonultra.transports.tcp import TcpTransport
 
 
 def open_transport(target: Union[str, Transport, None] = None) -> Transport:
-    """Resolve a connection target string or :class:`Transport` into a Transport.
+    """Resolve a connection target string or `Transport` into a Transport.
 
     Supported target formats:
-        * ``None`` or ``"usb"`` -> :class:`SerialTransport` (auto-detect USB)
-        * ``"ble"`` -> :class:`BleTransport` (auto-discover over BLE)
-        * ``"ble:<address>"`` -> :class:`BleTransport` for a specific address
-        * ``"tcp:<host>:<port>"`` -> :class:`TcpTransport`
-        * Any other string (e.g. ``"/dev/ttyACM0"``, ``"COM3"``) ->
-          :class:`SerialTransport` for that port
-        * A :class:`Transport` instance -> returned unchanged
+        * `None` or `"usb"` -> `SerialTransport` (auto-detect USB)
+        * `"ble"` -> `BleTransport` (auto-discover over BLE)
+        * `"ble:<address>"` -> `BleTransport` for a specific address
+        * `"tcp:<host>:<port>"` -> `TcpTransport`
+        * Any other string (e.g. `"/dev/ttyACM0"`, `"COM3"`) ->
+          `SerialTransport` for that port
+        * A `Transport` instance -> returned unchanged
     """
     if isinstance(target, Transport):
         return target

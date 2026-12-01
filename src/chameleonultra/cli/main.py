@@ -54,7 +54,7 @@ class ChameleonCLI:
     def get_cmd_node(
         self, node: CLITree, cmdline: list[str]
     ) -> tuple[CLITree, list[str]]:
-        """Recursively traverse ``root`` to find the deepest matching command node."""
+        """Recursively traverse `root` to find the deepest matching command node."""
         if not cmdline:
             return node, []
 
@@ -86,7 +86,7 @@ class ChameleonCLI:
         print(color_string((CY, BANNER)))
 
     def connect(self, target: str) -> None:
-        """Execute ``hw connect`` against ``target`` (USB, BLE, or TCP)."""
+        """Execute `hw connect` against `target` (USB, BLE, or TCP)."""
         if target == "ble":
             self.exec_cmd("hw connect --ble")
         elif target.lower().startswith("ble:"):
@@ -157,7 +157,7 @@ class ChameleonCLI:
             print(f"CLI exception: {color_string((CR, traceback.format_exc()))}")
 
     def startCLI(self) -> None:
-        """Start the interactive ``prompt_toolkit`` REPL loop."""
+        """Start the interactive `prompt_toolkit` REPL loop."""
         self.completer = CustomNestedCompleter.from_clitree(root)
         self.session = prompt_toolkit.PromptSession(
             completer=self.completer,
@@ -182,7 +182,7 @@ class ChameleonCLI:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    """Build top-level CLI argument parser for ``chameleonultra``."""
+    """Build top-level CLI argument parser for `chameleonultra`."""
     parser = argparse.ArgumentParser(description="Chameleon Ultra CLI")
     parser.add_argument(
         "-p",
@@ -232,8 +232,8 @@ def _warn_missing_tools() -> None:
         print(color_string((CY, warn_str)))
 
 
-def main(argv=None) -> int:
-    """Entry point for the ``chameleonultra`` executable."""
+def main(argv: list[str] | None = None) -> int:
+    """Entry point for the `chameleonultra` executable."""
     if sys.version_info < (3, 9):
         raise RuntimeError("This package requires at least Python 3.9")
 

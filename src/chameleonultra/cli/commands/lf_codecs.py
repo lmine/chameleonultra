@@ -1,4 +1,4 @@
-"""CLI command module: ``lf_codecs``."""
+"""CLI command module: `lf_codecs`."""
 
 from __future__ import annotations
 

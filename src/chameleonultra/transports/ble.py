@@ -1,18 +1,18 @@
 """Native Bluetooth Low Energy (BLE) transport via Nordic UART Service (NUS).
 
 The Chameleon Ultra / Lite firmware exposes the standard Nordic UART Service
-(``ble_main.c``):
+(`ble_main.c`):
 
-* **Service UUID**: ``6e400001-b5a3-f393-e0a9-e50e24dcca9e``
+* **Service UUID**: `6e400001-b5a3-f393-e0a9-e50e24dcca9e`
 * **TX Characteristic** (Host -> Device, Write Without Response):
-  ``6e400002-b5a3-f393-e0a9-e50e24dcca9e``
+  `6e400002-b5a3-f393-e0a9-e50e24dcca9e`
 * **RX Characteristic** (Device -> Host, GATT Notifications):
-  ``6e400003-b5a3-f393-e0a9-e50e24dcca9e``
+  `6e400003-b5a3-f393-e0a9-e50e24dcca9e`
 
-Because ``bleak`` is ``asyncio``-based while :class:`Transport` and
-:class:`ChameleonSession` are synchronous, :class:`BleTransport` runs a
-dedicated daemon thread hosting an ``asyncio`` event loop, exposes a
-thread-safe RX notification queue for :meth:`read`, and chunks outgoing frames
+Because `bleak` is `asyncio`-based while `Transport` and
+`ChameleonSession` are synchronous, `BleTransport` runs a
+dedicated daemon thread hosting an `asyncio` event loop, exposes a
+thread-safe RX notification queue for `read`, and chunks outgoing frames
 according to the negotiated ATT MTU (defaulting safely to 20 bytes).
 """
 
@@ -76,18 +76,18 @@ def discover_ble_devices(timeout: float = 5.0) -> list[dict[str, Any]]:
     """Scan for nearby Chameleon Ultra / Lite devices advertising BLE NUS.
 
     Returns:
-        List of dicts containing ``name``, ``address``, and ``rssi``.
+        List of dicts containing `name`, `address`, and `rssi`.
     """
     return asyncio.run(_async_discover_ble(timeout=timeout))
 
 
 class BleTransport(Transport):
-    """Native BLE Nordic UART Service (NUS) transport powered by ``bleak``.
+    """Native BLE Nordic UART Service (NUS) transport powered by `bleak`.
 
     Args:
-        address: Optional BLE MAC address / UUID. When ``None``, :meth:`open`
-            scans for the first available ``ChameleonUltra`` or
-            ``ChameleonLite`` device.
+        address: Optional BLE MAC address / UUID. When `None`, `open`
+            scans for the first available `ChameleonUltra` or
+            `ChameleonLite` device.
         scan_timeout: Scan duration in seconds when auto-discovering.
         connect_timeout: GATT connection timeout in seconds.
     """
