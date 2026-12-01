@@ -1,4 +1,4 @@
-"""Subprocess entrypoint tests for the ``chameleon-cli`` CLI."""
+"""Subprocess entrypoint tests for the ``chameleonultra`` CLI."""
 
 from __future__ import annotations
 

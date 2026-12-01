@@ -12,7 +12,7 @@ src/chameleonultra/
   protocol/     # Pure Sans-I/O frame codec, enums, typed commands, session, Crypto1
   transports/   # Pluggable Transport ABC + USB Serial, native BLE (bleak), TCP
   tools/        # Wrapper for optional compiled C Mifare attack binaries
-  cli/          # Interactive REPL & per-command modules (`chameleon-cli`)
+  cli/          # Interactive REPL & per-command modules (`chameleonultra`)
 native/         # Optional CMake/C Mifare attack tools -> built into native/bin/
 driver/         # Linux udev rules
 docs/           # Wire protocol specification & maintenance guide
@@ -48,17 +48,17 @@ You can also pass a target string directly (`session.open("usb")`, `session.open
 
 ```bash
 # Interactive REPL
-uv run chameleon-cli
+uv run chameleonultra
 
 # Auto-connect on startup over USB or BLE
-uv run chameleon-cli --usb
-uv run chameleon-cli --ble
-uv run chameleon-cli --ble AA:BB:CC:DD:EE:FF
-uv run chameleon-cli -p tcp:127.0.0.1:4321
+uv run chameleonultra --usb
+uv run chameleonultra --ble
+uv run chameleonultra --ble AA:BB:CC:DD:EE:FF
+uv run chameleonultra -p tcp:127.0.0.1:4321
 
 # One-shot commands & protocol frame debug logging
-uv run chameleon-cli --usb -c "hw version" -c "hw battery"
-uv run chameleon-cli --debug --ble -c "hw chipid"
+uv run chameleonultra --usb -c "hw version" -c "hw battery"
+uv run chameleonultra --debug --ble -c "hw chipid"
 ```
 
 Inside the interactive REPL:

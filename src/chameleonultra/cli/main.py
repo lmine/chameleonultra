@@ -182,7 +182,7 @@ class ChameleonCLI:
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    """Build top-level CLI argument parser for ``chameleon-cli``."""
+    """Build top-level CLI argument parser for ``chameleonultra``."""
     parser = argparse.ArgumentParser(description="Chameleon Ultra CLI")
     parser.add_argument(
         "-p",
@@ -233,7 +233,7 @@ def _warn_missing_tools() -> None:
 
 
 def main(argv=None) -> int:
-    """Entry point for the ``chameleon-cli`` executable."""
+    """Entry point for the ``chameleonultra`` executable."""
     if sys.version_info < (3, 9):
         raise RuntimeError("This package requires at least Python 3.9")
 

@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-chameleon-cli = "chameleonultra.cli.main:main"
+chameleonultra = "chameleonultra.cli.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

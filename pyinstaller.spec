@@ -30,7 +30,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='chameleon_cli_main',
+    name='chameleonultra',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
