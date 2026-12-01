@@ -1,4 +1,4 @@
-"""CLI command module: ``hw``."""
+"""CLI command module: `hw`."""
 
 from __future__ import annotations
 

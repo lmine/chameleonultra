@@ -7,17 +7,17 @@ from typing import Any
 
 
 class Transport(ABC):
-    """Abstract bidirectional byte stream used by :class:`ChameleonSession`.
+    """Abstract bidirectional byte stream used by `ChameleonSession`.
 
     Implementations handle only raw transport I/O (USB serial, BLE GATT NUS,
     TCP sockets, or in-memory test mocks); framing, LRC checksums, and command
-    matching live strictly in :mod:`chameleonultra.protocol`.
+    matching live strictly in `chameleonultra.protocol`.
     """
 
     @property
     @abstractmethod
     def is_open(self) -> bool:
-        """Return ``True`` while the transport connection is open."""
+        """Return `True` while the transport connection is open."""
 
     @property
     def name(self) -> str:
@@ -26,7 +26,7 @@ class Transport(ABC):
 
     @abstractmethod
     def open(self) -> None:
-        """Open the underlying connection, raising ``OpenFailError`` on failure."""
+        """Open the underlying connection, raising `OpenFailError` on failure."""
 
     @abstractmethod
     def close(self) -> None:
@@ -34,15 +34,15 @@ class Transport(ABC):
 
     @abstractmethod
     def read(self, size: int = 1024, timeout: float = 0.1) -> bytes:
-        """Read up to ``size`` bytes, waiting at most ``timeout`` seconds.
+        """Read up to `size` bytes, waiting at most `timeout` seconds.
 
-        Must return ``b""`` on timeout (not raise ``TimeoutError``), and raise
+        Must return `b""` on timeout (not raise `TimeoutError`), and raise
         an exception if the underlying connection has permanently failed/closed.
         """
 
     @abstractmethod
     def write(self, data: bytes) -> int:
-        """Write ``data`` to the transport and return the number of bytes sent."""
+        """Write `data` to the transport and return the number of bytes sent."""
 
     def __enter__(self) -> Transport:
         self.open()

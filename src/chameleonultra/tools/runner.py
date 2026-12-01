@@ -60,7 +60,7 @@ def check_tools() -> list[str]:
 
 
 def execute_tool(tool_name: str, args: list[str]) -> str:
-    """Run a native helper binary from ``get_tools_dir()`` and return stdout/stderr."""
+    """Run a native helper binary from `get_tools_dir()` and return stdout/stderr."""
     tool_executable = f"{tool_name}.exe" if sys.platform == "win32" else tool_name
     tool_path = str(get_tools_dir() / tool_executable)
     cmd_recover_list = [tool_path, *args]
@@ -88,14 +88,14 @@ def execute_tool(tool_name: str, args: list[str]) -> str:
 
 
 def _sniff_tool_path(name: str) -> Path | None:
-    """Return the Path to a cracking binary, or ``None`` if not present."""
+    """Return the Path to a cracking binary, or `None` if not present."""
     suffix = ".exe" if sys.platform == "win32" else ""
     p = get_tools_dir() / (name + suffix)
     return p if p.exists() else None
 
 
 def _run_mfkey64(uid: str, nt: str, nr: str, ar: str, at: str) -> str:
-    """Run ``mfkey64`` and return the recovered 12-hex-char key or a sentinel."""
+    """Run `mfkey64` and return the recovered 12-hex-char key or a sentinel."""
     path = _sniff_tool_path("mfkey64")
     if path is None:
         return _TOOL_MISSING
@@ -117,7 +117,7 @@ def _run_mfkey64(uid: str, nt: str, nr: str, ar: str, at: str) -> str:
 
 
 def _run_mfkey32v2(items: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]] | None:
-    """Multiprocessing worker used by ``HFMFELog`` to run ``mfkey32v2``."""
+    """Multiprocessing worker used by `HFMFELog` to run `mfkey32v2`."""
     exe = "mfkey32v2.exe" if sys.platform == "win32" else "mfkey32v2"
     output_str = subprocess.run(
         [
@@ -141,7 +141,7 @@ def _run_mfkey32v2(items: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any
 
 
 def _run_mfkey32v2_sniff(n0: dict[str, Any], n1: dict[str, Any]) -> str:
-    """Sniff-path wrapper for ``mfkey32v2`` returning a key or sentinel."""
+    """Sniff-path wrapper for `mfkey32v2` returning a key or sentinel."""
     path = _sniff_tool_path("mfkey32v2")
     if path is None:
         return _TOOL_MISSING

@@ -1,4 +1,4 @@
-"""CLI command module: ``root``."""
+"""CLI command module: `root`."""
 
 from __future__ import annotations
 

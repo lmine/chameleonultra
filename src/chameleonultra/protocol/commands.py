@@ -1,19 +1,19 @@
 """High-level typed command API for the Chameleon Ultra firmware protocol.
 
-Each method on :class:`ChameleonCMD` encodes command arguments into binary
-network-byte-order payloads (``struct.pack("!...", ...)``), sends the frame
-synchronously via :meth:`ChameleonSession.send_cmd_sync`, validates the
-returned status via :func:`expect_response`, and attaches parsed results to
-``resp.parsed``.
+Each method on `ChameleonCMD` encodes command arguments into binary
+network-byte-order payloads (`struct.pack("!...", ...)`), sends the frame
+synchronously via `ChameleonSession.send_cmd_sync`, validates the
+returned status via `expect_response`, and attaches parsed results to
+`resp.parsed`.
 
 Maintaining / Updating Firmware Commands
 ----------------------------------------
 When firmware adds or changes a command:
-1. Add/update the numeric ID in :class:`~chameleonultra.protocol.enums.Command`
-   (and any new :class:`Status` or enum values).
-2. Add or update the corresponding method on :class:`ChameleonCMD`, keeping the
-   ``@expect_response(...)`` status list aligned with firmware return codes.
-3. Add a mock-transport unit test in ``tests/test_session.py``.
+1. Add/update the numeric ID in `chameleonultra.protocol.enums.Command`
+   (and any new `Status` or enum values).
+2. Add or update the corresponding method on `ChameleonCMD`, keeping the
+   `@expect_response(...)` status list aligned with firmware return codes.
+3. Add a mock-transport unit test in `tests/test_session.py`.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import struct
-from typing import Union
+from typing import Any, Union
 
 from chameleonultra.protocol.codec import Response
 from chameleonultra.protocol.crypto import (
@@ -57,17 +57,15 @@ class ChameleonCMD:
     Chameleon cmd function
     """
 
-    def __init__(self, chameleon: ChameleonSession):
-        """
-        :param chameleon: Connected :class:`ChameleonSession` instance.
+    def __init__(self, chameleon: ChameleonSession) -> None:
+        """Args:
+            chameleon: Connected `ChameleonSession` instance.
         """
         self.device = chameleon
 
     @expect_response(Status.SUCCESS)
-    def get_app_version(self):
-        """
-        Get firmware version number(application)
-        """
+    def get_app_version(self) -> tuple[int, int]:
+        """Get firmware version number(application)"""
         resp = self.device.send_cmd_sync(Command.GET_APP_VERSION)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!BB", resp.data)
@@ -80,27 +78,23 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_device_chip_id(self):
-        """
-        Get device chip id
-        """
+    def get_device_chip_id(self) -> str:
+        """Get device chip id"""
         resp = self.device.send_cmd_sync(Command.GET_DEVICE_CHIP_ID)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data.hex()
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_device_address(self):
-        """
-        Get device address
-        """
+    def get_device_address(self) -> str:
+        """Get device address"""
         resp = self.device.send_cmd_sync(Command.GET_DEVICE_ADDRESS)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data.hex()
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_git_version(self):
+    def get_git_version(self) -> str:
         """Get the firmware build Git commit/tag string."""
         resp = self.device.send_cmd_sync(Command.GET_GIT_VERSION)
         if resp.status == Status.SUCCESS:
@@ -108,44 +102,39 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_device_mode(self):
-        """Return ``True`` if the device is in Reader mode, ``False`` if Emulator mode."""
+    def get_device_mode(self) -> bool:
+        """Return `True` if the device is in Reader mode, `False` if Emulator mode."""
         resp = self.device.send_cmd_sync(Command.GET_DEVICE_MODE)
         if resp.status == Status.SUCCESS:
             (resp.parsed,) = struct.unpack("!?", resp.data)
         return resp
 
     def is_device_reader_mode(self) -> bool:
-        """
-            Get device mode, reader or tag.
+        """Get device mode, reader or tag.
 
-        :return: True is reader mode, else tag mode
+        Returns:
+            True is reader mode, else tag mode
         """
         return self.get_device_mode()
 
     # Note: Will return NOT_IMPLEMENTED if one tries to set reader mode on Lite
     @expect_response(Status.SUCCESS)
-    def change_device_mode(self, mode):
-        """Switch device mode (``1`` = Reader mode, ``0`` = Tag Emulator mode)."""
+    def change_device_mode(self, mode: Union[int, bool]) -> None:
+        """Switch device mode (`1` = Reader mode, `0` = Tag Emulator mode)."""
         data = struct.pack("!B", mode)
         return self.device.send_cmd_sync(Command.CHANGE_DEVICE_MODE, data)
 
-    def set_device_reader_mode(self, reader_mode: bool = True):
-        """
-            Change device mode, reader or tag.
+    def set_device_reader_mode(self, reader_mode: bool = True) -> None:
+        """Change device mode, reader or tag.
 
-        :param reader_mode: True if reader mode, False if tag mode.
-        :return:
+        Args:
+            reader_mode: True if reader mode, False if tag mode.
         """
         self.change_device_mode(reader_mode)
 
     @expect_response(Status.HF_TAG_OK)
-    def hf14a_scan(self):
-        """
-        14a tags in the scanning field.
-
-        :return:
-        """
+    def hf14a_scan(self) -> list[dict[str, Any]]:
+        """14a tags in the scanning field."""
         resp = self.device.send_cmd_sync(Command.HF14A_SCAN)
         if resp.status == Status.HF_TAG_OK:
             # uidlen[1]|uid[uidlen]|atqa[2]|sak[1]|atslen[1]|ats[atslen]
@@ -164,34 +153,27 @@ class ChameleonCMD:
             resp.parsed = data
         return resp
 
-    def mf1_detect_support(self):
-        """
-        Detect whether it is mifare classic tag.
-
-        :return:
-        """
+    def mf1_detect_support(self) -> bool:
+        """Detect whether it is mifare classic tag."""
         resp = self.device.send_cmd_sync(Command.MF1_DETECT_SUPPORT)
         return resp.status == Status.HF_TAG_OK
 
     @expect_response(Status.HF_TAG_OK)
-    def mf1_detect_prng(self):
-        """
-        Detect mifare Class of classic nt vulnerabilities.
-
-        :return:
-        """
+    def mf1_detect_prng(self) -> int:
+        """Detect mifare Class of classic nt vulnerabilities."""
         resp = self.device.send_cmd_sync(Command.MF1_DETECT_PRNG)
         if resp.status == Status.HF_TAG_OK:
             resp.parsed = resp.data[0]
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf1_detect_nt_dist(self, block_known, type_known, key_known):
-        """
-        Detect the random number distance of the card.
-
-        :return:
-        """
+    def mf1_detect_nt_dist(
+        self,
+        block_known: int,
+        type_known: int,
+        key_known: bytes,
+    ) -> dict[str, int]:
+        """Detect the random number distance of the card."""
         data = struct.pack("!BB6s", type_known, block_known, key_known)
         resp = self.device.send_cmd_sync(Command.MF1_DETECT_NT_DIST, data)
         if resp.status == Status.HF_TAG_OK:
@@ -201,12 +183,14 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf1_nested_acquire(
-        self, block_known, type_known, key_known, block_target, type_target
-    ):
-        """
-        Collect the key NT parameters needed for Nested decryption
-        :return:
-        """
+        self,
+        block_known: int,
+        type_known: int,
+        key_known: bytes,
+        block_target: int,
+        type_target: int,
+    ) -> list[dict[str, int]]:
+        """Collect the key NT parameters needed for Nested decryption"""
         data = struct.pack(
             "!BB6sBB", type_known, block_known, key_known, type_target, block_target
         )
@@ -220,17 +204,13 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf1_darkside_acquire(
-        self, block_target, type_target, first_recover: Union[int, bool], sync_max
-    ):
-        """
-        Collect the key parameters needed for Darkside decryption.
-
-        :param block_target:
-        :param type_target:
-        :param first_recover:
-        :param sync_max:
-        :return:
-        """
+        self,
+        block_target: int,
+        type_target: int,
+        first_recover: Union[int, bool],
+        sync_max: int,
+    ) -> Union[tuple[int, dict[str, int]], tuple[int]]:
+        """Collect the key parameters needed for Darkside decryption."""
         data = struct.pack("!BBBB", type_target, block_target, first_recover, sync_max)
         resp = self.device.send_cmd_sync(
             Command.MF1_DARKSIDE_ACQUIRE, data, timeout=sync_max * 10
@@ -256,53 +236,47 @@ class ChameleonCMD:
         return resp
 
     @expect_response([Status.HF_TAG_OK, Status.MF_ERR_AUTH])
-    def mf1_auth_one_key_block(self, block, type_value: MfcKeyType, key):
-        """
-        Verify the mf1 key, only verify the specified type of key for a single sector.
-
-        :param block:
-        :param type_value:
-        :param key:
-        :return:
-        """
+    def mf1_auth_one_key_block(
+        self,
+        block: int,
+        type_value: MfcKeyType,
+        key: bytes,
+    ) -> bool:
+        """Verify the mf1 key, only verify the specified type of key for a single sector."""
         data = struct.pack("!BB6s", type_value, block, key)
         resp = self.device.send_cmd_sync(Command.MF1_AUTH_ONE_KEY_BLOCK, data)
         resp.parsed = resp.status == Status.HF_TAG_OK
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf1_read_one_block(self, block, type_value: MfcKeyType, key):
-        """
-        Read one mf1 block.
-
-        :param block:
-        :param type_value:
-        :param key:
-        :return:
-        """
+    def mf1_read_one_block(
+        self,
+        block: int,
+        type_value: MfcKeyType,
+        key: bytes,
+    ) -> bytes:
+        """Read one mf1 block."""
         data = struct.pack("!BB6s", type_value, block, key)
         resp = self.device.send_cmd_sync(Command.MF1_READ_ONE_BLOCK, data)
         resp.parsed = resp.data
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf1_write_one_block(self, block, type_value: MfcKeyType, key, block_data):
-        """
-        Write mf1 single block.
-
-        :param block:
-        :param type_value:
-        :param key:
-        :param block_data:
-        :return:
-        """
+    def mf1_write_one_block(
+        self,
+        block: int,
+        type_value: MfcKeyType,
+        key: bytes,
+        block_data: bytes,
+    ) -> bool:
+        """Write mf1 single block."""
         data = struct.pack("!BB6s16s", type_value, block, key, block_data)
         resp = self.device.send_cmd_sync(Command.MF1_WRITE_ONE_BLOCK, data)
         resp.parsed = resp.status == Status.HF_TAG_OK
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf0_ulc_auth(self, key: bytes):
+    def mf0_ulc_auth(self, key: bytes) -> bool:
         """Authenticate against a Mifare Ultralight C tag with a 16-byte 3DES key."""
         assert len(key) == 16
         resp = self.device.send_cmd_sync(Command.MF0_ULC_AUTH, struct.pack("!16s", key))
@@ -310,8 +284,8 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf0_ulc_read(self, key: bytes, page: int, count: int):
-        """Read ``count`` pages starting at ``page`` from an authenticated Ultralight C tag."""
+    def mf0_ulc_read(self, key: bytes, page: int, count: int) -> bytes:
+        """Read `count` pages starting at `page` from an authenticated Ultralight C tag."""
         assert len(key) == 16
         data = struct.pack("!16sBB", key, page, count)
         resp = self.device.send_cmd_sync(Command.MF0_ULC_READ, data)
@@ -319,8 +293,8 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf0_ulc_write(self, key: bytes, page: int, page_data: bytes):
-        """Write 4 bytes to ``page`` on an authenticated Ultralight C tag."""
+    def mf0_ulc_write(self, key: bytes, page: int, page_data: bytes) -> bool:
+        """Write 4 bytes to `page` on an authenticated Ultralight C tag."""
         assert len(key) == 16
         assert len(page_data) == 4
         data = struct.pack("!16sB4s", key, page, page_data)
@@ -329,7 +303,7 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def mf0_ulc_set_key(self, old_key: bytes, new_key: bytes):
+    def mf0_ulc_set_key(self, old_key: bytes, new_key: bytes) -> bool:
         """Update the 16-byte 3DES authentication key on a Mifare Ultralight C tag."""
         assert len(old_key) == 16
         assert len(new_key) == 16
@@ -339,9 +313,8 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.HF_TAG_OK)
-    def hf14a_scan_keep(self):
-        """
-        Scan ISO14443-A tag with full select + RATS, keeping field alive.
+    def hf14a_scan_keep(self) -> list[dict[str, Any]]:
+        """Scan ISO14443-A tag with full select + RATS, keeping field alive.
 
         Identical to hf14a_scan but does NOT tear down the RF field afterward.
         The card remains powered and in ISO14443-4 T=CL state so subsequent
@@ -364,14 +337,20 @@ class ChameleonCMD:
             resp.parsed = data
         return resp
 
-    def hf14a_4_set_anti_coll(self, uid: bytes, atqa: bytes, sak: int, ats: bytes):
-        """
-        Set UID / ATQA / SAK / ATS for the active HF14A_4 slot.
+    def hf14a_4_set_anti_coll(
+        self,
+        uid: bytes,
+        atqa: bytes,
+        sak: int,
+        ats: bytes,
+    ) -> Response:
+        """Set UID / ATQA / SAK / ATS for the active HF14A_4 slot.
 
-        :param uid:  UID bytes (4 or 7 bytes)
-        :param atqa: ATQA 2 bytes (wire order, e.g. b'\x04\x00' for ATQA 00 04)
-        :param sak:  SAK byte value (int), use 0x20 for ISO14443-4
-        :param ats:  ATS bytes (without CRC)
+        Args:
+            uid: UID bytes (4 or 7 bytes)
+            atqa: ATQA 2 bytes (wire order, e.g. b'\x04\x00' for ATQA 00 04)
+            sak: SAK byte value (int), use 0x20 for ISO14443-4
+            ats: ATS bytes (without CRC)
         """
         uid_size = len(uid)
         payload = (
@@ -384,9 +363,8 @@ class ChameleonCMD:
         )
         return self.device.send_cmd_sync(Command.HF14A_4_SET_ANTI_COLL, payload)
 
-    def hf14a_4_apdu_recv(self):
-        """
-        Non-blocking poll for a pending APDU from the ISO14443-4 T=CL stack.
+    def hf14a_4_apdu_recv(self) -> Response:
+        """Non-blocking poll for a pending APDU from the ISO14443-4 T=CL stack.
 
         Returns immediately: STATUS_SUCCESS + APDU bytes if one is pending,
         STATUS_HF_TAG_NO if no APDU is waiting.  Call in a tight loop from
@@ -394,14 +372,13 @@ class ChameleonCMD:
         """
         return self.device.send_cmd_sync(Command.HF14A_4_APDU_RECV, b"", timeout=2)
 
-    def hf14a_4_apdu_send(self, resp: bytes):
+    def hf14a_4_apdu_send(self, resp: bytes) -> Response:
         """Send an APDU response to the ISO14443-4 T=CL stack."""
         payload = bytes([(len(resp) >> 8) & 0xFF, len(resp) & 0xFF]) + bytes(resp)
         return self.device.send_cmd_sync(Command.HF14A_4_APDU_SEND, payload)
 
-    def hf14a_4_add_static_response(self, cmd: bytes, resp: bytes):
-        """
-        Add a static APDU command→response pair to the HF14A_4 slot.
+    def hf14a_4_add_static_response(self, cmd: bytes, resp: bytes) -> Response:
+        """Add a static APDU command→response pair to the HF14A_4 slot.
 
         The firmware will automatically reply with resp whenever it receives
         an APDU whose first len(cmd) bytes match cmd, without USB involvement.
@@ -416,21 +393,22 @@ class ChameleonCMD:
         )
         return self.device.send_cmd_sync(Command.HF14A_4_STATIC_RESP, payload)
 
-    def hf14a_4_reader_apdu(self, apdu: bytes):
-        """
-        Select card (with RATS) and send one ISO14443-4 T=CL APDU in a single
+    def hf14a_4_reader_apdu(self, apdu: bytes) -> Response:
+        """Select card (with RATS) and send one ISO14443-4 T=CL APDU in a single
         firmware call — avoiding the USB round-trip gap that would depower the card.
 
-        :param apdu: raw APDU bytes (no PCB wrapping needed)
-        :return: response object with resp.data = APDU response bytes (no PCB/CRC)
+        Args:
+            apdu: raw APDU bytes (no PCB wrapping needed)
+
+        Returns:
+            response object with resp.data = APDU response bytes (no PCB/CRC)
         """
         return self.device.send_cmd_sync(
             Command.HF14A_4_READER_APDU, bytes(apdu), timeout=3
         )
 
-    def hf14a_4_emv_scan(self):
-        """
-        Full EMV card scan in a single firmware call.
+    def hf14a_4_emv_scan(self) -> Response:
+        """Full EMV card scan in a single firmware call.
 
         The firmware performs the complete sequence (field cycle, select, RATS,
         PPSE, SELECT AID, GPO, READ RECORDs) without returning to the host
@@ -445,20 +423,18 @@ class ChameleonCMD:
         resp = self.device.send_cmd_sync(Command.HF14A_4_EMV_SCAN, b"", timeout=10)
         return resp
 
-    def hf14a_4_clear_static_responses(self):
+    def hf14a_4_clear_static_responses(self) -> Response:
         """Clear all static APDU responses from the active HF14A_4 slot."""
         return self.device.send_cmd_sync(Command.HF14A_4_STATIC_RESP, b"\x00")
 
-    def hf14a_raw(self, options, resp_timeout_ms=100, data=[], bitlen=None):
-        """
-        Send raw cmd to 14a tag.
-
-        :param options:
-        :param resp_timeout_ms:
-        :param data:
-        :param bit_owned_by_the_last_byte:
-        :return:
-        """
+    def hf14a_raw(
+        self,
+        options: dict[str, int],
+        resp_timeout_ms: int = 100,
+        data: Union[bytes, bytearray, list[int], None] = [],
+        bitlen: Union[int, None] = None,
+    ) -> bytes:
+        """Send raw cmd to 14a tag."""
 
         class CStruct(ctypes.BigEndianStructure):
             _fields_ = [
@@ -501,30 +477,18 @@ class ChameleonCMD:
     @expect_response(Status.HF_TAG_OK)
     def mf1_manipulate_value_block(
         self,
-        src_block,
+        src_block: int,
         src_type: MfcKeyType,
-        src_key,
+        src_key: bytes,
         operator: MfcValueBlockOperator,
-        operand,
-        dst_block,
+        operand: int,
+        dst_block: int,
         dst_type: MfcKeyType,
-        dst_key,
-    ):
-        """
-        1. Increment: increments value from source block and write to dest block
+        dst_key: bytes,
+    ) -> bool:
+        """1. Increment: increments value from source block and write to dest block
         2. Decrement: decrements value from source block and write to dest block
         3. Restore: copy value from source block and write to dest block
-
-
-        :param src_block:
-        :param src_type:
-        :param src_key:
-        :param operator:
-        :param operand:
-        :param dst_block:
-        :param dst_type:
-        :param dst_key:
-        :return:
         """
         data = struct.pack(
             "!BB6sBiBB6s",
@@ -542,11 +506,12 @@ class ChameleonCMD:
         return resp
 
     @expect_response([Status.HF_TAG_OK, Status.HF_TAG_NO])
-    def mf1_check_keys_of_sectors(self, mask: bytes, keys: list[bytes]):
-        """
-        Check keys of sectors.
-        :return:
-        """
+    def mf1_check_keys_of_sectors(
+        self,
+        mask: bytes,
+        keys: list[bytes],
+    ) -> dict[str, Any]:
+        """Check keys of sectors."""
         if len(mask) != 10:
             raise ValueError("len(mask) should be 10")
         if len(keys) < 1 or len(keys) > 83:
@@ -589,7 +554,12 @@ class ChameleonCMD:
         return resp
 
     @expect_response([Status.HF_TAG_OK, Status.HF_TAG_NO, Status.MF_ERR_AUTH])
-    def mf1_check_keys_on_block(self, block: int, key_type: int, keys: list[bytes]):
+    def mf1_check_keys_on_block(
+        self,
+        block: int,
+        key_type: int,
+        keys: list[bytes],
+    ) -> Union[bytes, None]:
         """Test a batch of candidate 6-byte keys against a single Mifare Classic block."""
         if key_type not in [0x60, 0x61]:
             raise ValueError("Wrong key type")
@@ -612,12 +582,14 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf1_static_nested_acquire(
-        self, block_known, type_known, key_known, block_target, type_target
-    ):
-        """
-        Collect the key NT parameters needed for StaticNested decryption
-        :return:
-        """
+        self,
+        block_known: int,
+        type_known: int,
+        key_known: bytes,
+        block_target: int,
+        type_target: int,
+    ) -> dict[str, Any]:
+        """Collect the key NT parameters needed for StaticNested decryption"""
         data = struct.pack(
             "!BB6sBB", type_known, block_known, key_known, type_target, block_target
         )
@@ -634,12 +606,15 @@ class ChameleonCMD:
 
     @expect_response(Status.HF_TAG_OK)
     def mf1_hard_nested_acquire(
-        self, slow, block_known, type_known, key_known, block_target, type_target
-    ):
-        """
-        Collect the NT_ENC list for HardNested decryption
-        :return:
-        """
+        self,
+        slow: Union[int, bool],
+        block_known: int,
+        type_known: int,
+        key_known: bytes,
+        block_target: int,
+        type_target: int,
+    ) -> bytes:
+        """Collect the NT_ENC list for HardNested decryption"""
         data = struct.pack(
             "!BBB6sBB",
             slow,
@@ -658,8 +633,11 @@ class ChameleonCMD:
 
     @expect_response([Status.HF_TAG_OK, Status.HF_TAG_NO])
     def mf1_static_encrypted_nested_acquire(
-        self, backdoor_key, sector_count, starting_sector
-    ):
+        self,
+        backdoor_key: bytes,
+        sector_count: int,
+        starting_sector: int,
+    ) -> dict[str, Any]:
         """Acquire static encrypted nested nonces across sectors using a backdoor key."""
         data = struct.pack("!6sBB", backdoor_key, sector_count, starting_sector)
         resp = self.device.send_cmd_sync(
@@ -697,16 +675,18 @@ class ChameleonCMD:
                 i += 14
         return resp
 
-    def hf14a_sniff(self, timeout_ms: int = 5000):
-        """
-        Capture ISO14443A reader frames while CU acts as a tag emulator.
+    def hf14a_sniff(self, timeout_ms: int = 5000) -> Response:
+        """Capture ISO14443A reader frames while CU acts as a tag emulator.
 
         The firmware installs a sniff callback into the HF14A stack for the
         requested duration, then returns all captured frames packed as:
         `[2 bytes: bit count, big-endian] [N bytes: frame data, ceil(bits/8)] ...`
 
-        :param timeout_ms: Listen duration in ms (1-30000, default 5000)
-        :return: Raw response — check .status and .data
+        Args:
+            timeout_ms: Listen duration in ms (1-30000, default 5000)
+
+        Returns:
+            Raw response — check .status and .data
         """
         timeout_ms = max(1, min(30000, timeout_ms))
         payload = bytes([(timeout_ms >> 8) & 0xFF, timeout_ms & 0xFF])
@@ -716,10 +696,13 @@ class ChameleonCMD:
         )
 
     def hf14a_auth_trace(
-        self, block: int, key_type: int, key: bytes, timeout_ms: int = 5000
-    ):
-        """
-        Run a full reader-side ISO14443A + MIFARE Classic Crypto1 auth flow
+        self,
+        block: int,
+        key_type: int,
+        key: bytes,
+        timeout_ms: int = 5000,
+    ) -> Response:
+        """Run a full reader-side ISO14443A + MIFARE Classic Crypto1 auth flow
         against a real card and return every wire frame for inspection.
 
         The firmware polls for a tag in the field for up to `timeout_ms`
@@ -729,11 +712,14 @@ class ChameleonCMD:
         `[2 bytes: bit count, big-endian] [N bytes: frame data, ceil(bits/8)] ...`
         Bit 15 of the bit-count header: 0 = reader→card, 1 = card→reader.
 
-        :param block:      target block number (0-255)
-        :param key_type:   0x60 (Key A) or 0x61 (Key B)
-        :param key:        6-byte sector key
-        :param timeout_ms: tag-presence polling timeout in ms (1-30000)
-        :return: Raw response — check .status and .data
+        Args:
+            block: target block number (0-255)
+            key_type: 0x60 (Key A) or 0x61 (Key B)
+            key: 6-byte sector key
+            timeout_ms: tag-presence polling timeout in ms (1-30000)
+
+        Returns:
+            Raw response — check .status and .data
         """
         if key_type not in (0x60, 0x61):
             raise ValueError("key_type must be 0x60 (Key A) or 0x61 (Key B)")
@@ -753,12 +739,8 @@ class ChameleonCMD:
         )
 
     @expect_response(Status.SUCCESS)
-    def hf14a_get_config(self):
-        """
-        Get hf 14a config
-
-        :return:
-        """
+    def hf14a_get_config(self) -> dict[str, int]:
+        """Get hf 14a config"""
         resp = self.device.send_cmd_sync(Command.HF14A_GET_CONFIG)
         if resp.status == Status.SUCCESS:
             bcc, cl2, cl3, rats = struct.unpack("!bbbb", resp.data)
@@ -766,22 +748,14 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def hf14a_set_config(self, data):
-        """
-        Set hf 14a config
-
-        :return:
-        """
+    def hf14a_set_config(self, data: list[int]) -> None:
+        """Set hf 14a config"""
         data = struct.pack("!bbbb", data["bcc"], data["cl2"], data["cl3"], data["rats"])
         return self.device.send_cmd_sync(Command.HF14A_SET_CONFIG, data)
 
     @expect_response(Status.LF_TAG_OK)
-    def em410x_scan(self):
-        """
-        Read the card number of EM410X.
-
-        :return:
-        """
+    def em410x_scan(self) -> tuple[int, bytes]:
+        """Read the card number of EM410X."""
         resp = self.device.send_cmd_sync(Command.EM410X_SCAN)
         if resp.status == Status.LF_TAG_OK:
             tag_type = struct.unpack("!H", resp.data[:2])[0]
@@ -795,12 +769,11 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def em410x_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write EM410X card number into T55XX.
+    def em410x_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write EM410X card number into T55XX.
 
-        :param id_bytes: ID card number
-        :return:
+        Args:
+            id_bytes: ID card number
         """
         if len(id_bytes) == 5:
             data = struct.pack(
@@ -817,12 +790,8 @@ class ChameleonCMD:
         raise ValueError("The id bytes length must equal 5 (EM410X) or 13 (Electra)")
 
     @expect_response(Status.LF_TAG_OK)
-    def hidprox_scan(self, format: int):
-        """
-        Read the length, facility code and card number of HID Prox.
-
-        :return:
-        """
+    def hidprox_scan(self, format: int) -> tuple[int, int, int, int, int, int]:
+        """Read the length, facility code and card number of HID Prox."""
         resp = self.device.send_cmd_sync(
             Command.HIDPROX_SCAN, struct.pack("!B", format)
         )
@@ -831,12 +800,11 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def hidprox_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write HID Prox card number into T55XX.
+    def hidprox_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write HID Prox card number into T55XX.
 
-        :param id_bytes: ID card number
-        :return:
+        Args:
+            id_bytes: ID card number
         """
         if len(id_bytes) != 13:
             raise ValueError("The id bytes length must equal 13")
@@ -846,20 +814,16 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.HIDPROX_WRITE_TO_T55XX, data)
 
     @expect_response(Status.LF_TAG_OK)
-    def ioprox_scan(self):
-        """
-        Read ioProx (XSF): version, facility, number, raw.
-        """
+    def ioprox_scan(self) -> tuple[int, int, int, bytes, int, int, int, int]:
+        """Read ioProx (XSF): version, facility, number, raw."""
         resp = self.device.send_cmd_sync(Command.IOPROX_SCAN)
         if resp.status == Status.LF_TAG_OK:
             resp.parsed = struct.unpack(">BBH8sBBBB", resp.data[:16])
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def ioprox_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write ioProx card data to a T55XX tag.
-        """
+    def ioprox_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write ioProx card data to a T55XX tag."""
         if len(id_bytes) != 16:
             raise ValueError("The ioProx id bytes length must equal 16")
 
@@ -869,9 +833,11 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.IOPROX_WRITE_TO_T55XX, data)
 
     @expect_response(Status.SUCCESS)
-    def ioprox_decode_raw(self, raw8_bytes):
-        """
-        Send 8 raw card bytes to firmware and return 16-byte card data structure.
+    def ioprox_decode_raw(
+        self,
+        raw8_bytes: bytes,
+    ) -> tuple[int, int, int, bytes, int, int, int, int]:
+        """Send 8 raw card bytes to firmware and return 16-byte card data structure.
         Response layout: [0]=ver, [1]=fc, [2..3]=cn, [4..11]=raw8, [12..15]=padding.
         """
         resp = self.device.send_cmd_sync(Command.IOPROX_DECODE_RAW, data=raw8_bytes)
@@ -880,9 +846,13 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def ioprox_compose_id(self, ver, fc, cn):
-        """
-        Encode ioProx parameters into a 16-byte card data structure via firmware.
+    def ioprox_compose_id(
+        self,
+        ver: int,
+        fc: int,
+        cn: int,
+    ) -> tuple[int, int, int, bytes, int, int, int, int]:
+        """Encode ioProx parameters into a 16-byte card data structure via firmware.
         Response layout: [0]=ver, [1]=fc, [2..3]=cn, [4..11]=raw8, [12..15]=padding.
         """
         payload = struct.pack(">BBH", ver, fc, cn)
@@ -891,15 +861,17 @@ class ChameleonCMD:
             resp.parsed = struct.unpack(">BBH8sBBBB", resp.data[:16])
         return resp
 
-    def lf_sniff(self, timeout_ms: int = 2000):
-        """
-        Capture raw LF field ADC samples.
+    def lf_sniff(self, timeout_ms: int = 2000) -> Response:
+        """Capture raw LF field ADC samples.
 
         The ChameleonUltra samples the LF antenna at 125kHz (8µs/sample).
         Each byte is an 8-bit ADC value: ~0x80 = field on, lower = gap/no field.
 
-        :param timeout_ms: Capture duration in ms (1-10000, default 2000)
-        :return: Raw response object — check .status and .data
+        Args:
+            timeout_ms: Capture duration in ms (1-10000, default 2000)
+
+        Returns:
+            Raw response object — check .status and .data
         """
         timeout_ms = max(1, min(10000, timeout_ms))
         payload = bytes([(timeout_ms >> 8) & 0xFF, timeout_ms & 0xFF])
@@ -907,9 +879,8 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.LF_SNIFF, payload, timeout=timeout_s)
 
     @expect_response(Status.LF_TAG_OK)
-    def em4x05_scan(self, pwd: int = 0):
-        """
-        Read an EM4x05 or EM4x69 tag (reader-talk-first).
+    def em4x05_scan(self, pwd: int = 0) -> tuple[int, int, int, int, int]:
+        """Read an EM4x05 or EM4x69 tag (reader-talk-first).
 
         Response payload (14 bytes, big-endian):
           config    4 bytes  — block 0 configuration word
@@ -918,8 +889,11 @@ class ChameleonCMD:
           is_em4x69 1 byte   — 1 if a 64-bit EM4x69 UID was read
           uid_block 1 byte   — block number UID was read from
 
-        :param pwd: 32-bit password for LOGIN (default 0x00000000)
-        :return: parsed tuple (config, uid, uid_hi, is_em4x69, uid_block)
+        Args:
+            pwd: 32-bit password for LOGIN (default 0x00000000)
+
+        Returns:
+            parsed tuple (config, uid, uid_hi, is_em4x69, uid_block)
         """
         pwd_bytes = struct.pack("!I", pwd & 0xFFFFFFFF)
         resp = self.device.send_cmd_sync(Command.EM4X05_SCAN, pwd_bytes)
@@ -928,24 +902,19 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def viking_scan(self):
-        """
-        Read the card number of Viking.
-
-        :return:
-        """
+    def viking_scan(self) -> bytes:
+        """Read the card number of Viking."""
         resp = self.device.send_cmd_sync(Command.VIKING_SCAN)
         if resp.status == Status.LF_TAG_OK:
             resp.parsed = resp.data  # uid
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def viking_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write Viking card number into T55XX.
+    def viking_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write Viking card number into T55XX.
 
-        :param id_bytes: ID card number
-        :return:
+        Args:
+            id_bytes: ID card number
         """
         if len(id_bytes) != 4:
             raise ValueError("The id bytes length must equal 4")
@@ -955,24 +924,19 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.VIKING_WRITE_TO_T55XX, data)
 
     @expect_response(Status.LF_TAG_OK)
-    def pac_scan(self):
-        """
-        Read the card ID of PAC/Stanley.
-
-        :return:
-        """
+    def pac_scan(self) -> bytes:
+        """Read the card ID of PAC/Stanley."""
         resp = self.device.send_cmd_sync(Command.PAC_SCAN)
         if resp.status == Status.LF_TAG_OK:
             resp.parsed = resp.data[:8]
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def pac_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write PAC/Stanley card data to a T55XX tag.
+    def pac_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write PAC/Stanley card data to a T55XX tag.
 
-        :param id_bytes: 8-byte ASCII card ID
-        :return:
+        Args:
+            id_bytes: 8-byte ASCII card ID
         """
         if len(id_bytes) != 8:
             raise ValueError("The id bytes length must equal 8")
@@ -982,21 +946,16 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.PAC_WRITE_TO_T55XX, data)
 
     @expect_response(Status.LF_TAG_OK)
-    def jablotron_scan(self):
-        """
-        Read the card number of Jablotron.
-
-        :return:
-        """
+    def jablotron_scan(self) -> bytes:
+        """Read the card number of Jablotron."""
         resp = self.device.send_cmd_sync(Command.JABLOTRON_SCAN)
         if resp.status == Status.LF_TAG_OK:
             resp.parsed = resp.data[:5]
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def pyramid_scan(self):
-        """
-        Read a Farpointe/Pyramid tag. Returns the raw 16-byte (128-bit) frame;
+    def pyramid_scan(self) -> bytes:
+        """Read a Farpointe/Pyramid tag. Returns the raw 16-byte (128-bit) frame;
         the card number and format length are decoded host-side by the CLI.
         """
         resp = self.device.send_cmd_sync(Command.PYRAMID_SCAN)
@@ -1005,12 +964,11 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.LF_TAG_OK)
-    def jablotron_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write Jablotron card number into T55XX.
+    def jablotron_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write Jablotron card number into T55XX.
 
-        :param id_bytes: 5-byte Jablotron card ID
-        :return:
+        Args:
+            id_bytes: 5-byte Jablotron card ID
         """
         if len(id_bytes) != 5:
             raise ValueError("The id bytes length must equal 5")
@@ -1020,12 +978,11 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.JABLOTRON_WRITE_TO_T55XX, data)
 
     @expect_response(Status.LF_TAG_OK)
-    def idteck_write_to_t55xx(self, id_bytes: bytes):
-        """
-        Write an IDTECK 64-bit PSK1 frame onto a T55xx tag.
+    def idteck_write_to_t55xx(self, id_bytes: bytes) -> None:
+        """Write an IDTECK 64-bit PSK1 frame onto a T55xx tag.
 
-        :param id_bytes: 8 bytes = full 64-bit frame (preamble 4 bytes + data 4 bytes)
-        :return:
+        Args:
+            id_bytes: 8 bytes = full 64-bit frame (preamble 4 bytes + data 4 bytes)
         """
         if len(id_bytes) != 8:
             raise ValueError("The id bytes length must equal 8")
@@ -1035,24 +992,16 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.IDTECK_WRITE_TO_T55XX, data)
 
     @expect_response(Status.LF_TAG_OK)
-    def adc_generic_read(self):
-        """
-        Read the ADC when the field is on.
-
-        :return:
-        """
+    def adc_generic_read(self) -> bytes:
+        """Read the ADC when the field is on."""
         resp = self.device.send_cmd_sync(Command.ADC_GENERIC_READ, None)
         if resp.status == Status.LF_TAG_OK:
             resp.parsed = resp.data
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_slot_info(self):
-        """
-        Get slots info.
-
-        :return:
-        """
+    def get_slot_info(self) -> list[dict[str, int]]:
+        """Get slots info."""
         resp = self.device.send_cmd_sync(Command.GET_SLOT_INFO)
         if resp.status == Status.SUCCESS:
             resp.parsed = [
@@ -1061,65 +1010,69 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_active_slot(self):
-        """
-        Get selected slot.
-
-        :return:
-        """
+    def get_active_slot(self) -> int:
+        """Get selected slot."""
         resp = self.device.send_cmd_sync(Command.GET_ACTIVE_SLOT)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[0]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def set_active_slot(self, slot_index: SlotNumber):
-        """
-        Set the card slot currently active for use.
+    def set_active_slot(self, slot_index: SlotNumber) -> None:
+        """Set the card slot currently active for use.
 
-        :param slot_index: Card slot index
-        :return:
+        Args:
+            slot_index: Card slot index
         """
         # SlotNumber() will raise error for us if slot_index not in slot range
         data = struct.pack("!B", SlotNumber.to_fw(slot_index))
         return self.device.send_cmd_sync(Command.SET_ACTIVE_SLOT, data)
 
     @expect_response(Status.SUCCESS)
-    def set_slot_tag_type(self, slot_index: SlotNumber, tag_type: TagSpecificType):
-        """
-        Set the label type of the emulated card of the current card slot
+    def set_slot_tag_type(
+        self,
+        slot_index: SlotNumber,
+        tag_type: TagSpecificType,
+    ) -> None:
+        """Set the label type of the emulated card of the current card slot
         Note: This operation will not change the data in the flash,
         and the change of the data in the flash will only be updated at the next save.
 
-        :param slot_index:  Card slot number
-        :param tag_type:  label type
-        :return:
+        Args:
+            slot_index: Card slot number
+            tag_type: label type
         """
         # SlotNumber() will raise error for us if slot_index not in slot range
         data = struct.pack("!BH", SlotNumber.to_fw(slot_index), tag_type)
         return self.device.send_cmd_sync(Command.SET_SLOT_TAG_TYPE, data)
 
     @expect_response(Status.SUCCESS)
-    def delete_slot_sense_type(self, slot_index: SlotNumber, sense_type: TagSenseType):
-        """
-        Delete a sense type for a specific slot.
+    def delete_slot_sense_type(
+        self,
+        slot_index: SlotNumber,
+        sense_type: TagSenseType,
+    ) -> None:
+        """Delete a sense type for a specific slot.
 
-        :param slot_index: Slot index
-        :param sense_type: Sense type to disable
-        :return:
+        Args:
+            slot_index: Slot index
+            sense_type: Sense type to disable
         """
         data = struct.pack("!BB", SlotNumber.to_fw(slot_index), sense_type)
         return self.device.send_cmd_sync(Command.DELETE_SLOT_SENSE_TYPE, data)
 
     @expect_response(Status.SUCCESS)
-    def set_slot_data_default(self, slot_index: SlotNumber, tag_type: TagSpecificType):
-        """
-        Set the data of the emulated card in the specified card slot as the default data
+    def set_slot_data_default(
+        self,
+        slot_index: SlotNumber,
+        tag_type: TagSpecificType,
+    ) -> None:
+        """Set the data of the emulated card in the specified card slot as the default data
         Note: This API will set the data in the flash together.
 
-        :param slot_index: Card slot number
-        :param tag_type:  The default label type to set
-        :return:
+        Args:
+            slot_index: Card slot number
+            tag_type: The default label type to set
         """
         # SlotNumber() will raise error for us if slot_index not in slot range
         data = struct.pack("!BH", SlotNumber.to_fw(slot_index), tag_type)
@@ -1127,14 +1080,17 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def set_slot_enable(
-        self, slot_index: SlotNumber, sense_type: TagSenseType, enabled: bool
-    ):
-        """
-        Set whether the specified card slot is enabled.
+        self,
+        slot_index: SlotNumber,
+        sense_type: TagSenseType,
+        enabled: bool,
+    ) -> None:
+        """Set whether the specified card slot is enabled.
 
-        :param slot_index: Card slot number
-        :param enable: Whether to enable
-        :return:
+        Args:
+            slot_index: Card slot number
+            sense_type: Radio frequency sense type (LF or HF)
+            enabled: Whether to enable
         """
         # SlotNumber() will raise error for us if slot_index not in slot range
         data = struct.pack("!BBB", SlotNumber.to_fw(slot_index), sense_type, enabled)
@@ -1147,12 +1103,11 @@ class ChameleonCMD:
         return TagSpecificType(lf_tag_value)
 
     @expect_response(Status.SUCCESS)
-    def em410x_set_emu_id(self, id: bytes):
-        """
-        Set the card number emulated by EM410x.
+    def em410x_set_emu_id(self, id: bytes) -> None:
+        """Set the card number emulated by EM410x.
 
-        :param id_bytes: byte of the card number
-        :return:
+        Args:
+            id: Card ID bytes
         """
         lf_tag_type = self._get_active_lf_tag_type()
         if lf_tag_type == TagSpecificType.EM410X_ELECTRA:
@@ -1169,10 +1124,8 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.EM410X_SET_EMU_ID, data)
 
     @expect_response(Status.SUCCESS)
-    def em410x_get_emu_id(self):
-        """
-        Get the emulated EM410x card id
-        """
+    def em410x_get_emu_id(self) -> bytes:
+        """Get the emulated EM410x card id"""
         resp = self.device.send_cmd_sync(Command.EM410X_GET_EMU_ID)
         if resp.status == Status.SUCCESS:
             data = resp.data
@@ -1212,77 +1165,68 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def hidprox_set_emu_id(self, id: bytes):
-        """
-        Set the card number emulated by HID Prox.
+    def hidprox_set_emu_id(self, id: bytes) -> None:
+        """Set the card number emulated by HID Prox.
 
-        :param id_bytes: byte of the card number
-        :return:
+        Args:
+            id: Card ID bytes
         """
         if len(id) != 13:
             raise ValueError("The id bytes length must equal 13")
         return self.device.send_cmd_sync(Command.HIDPROX_SET_EMU_ID, id)
 
     @expect_response(Status.SUCCESS)
-    def hidprox_get_emu_id(self):
-        """
-        Get the emulated HID Prox card id
-        """
+    def hidprox_get_emu_id(self) -> tuple[int, int, int, int, int, int]:
+        """Get the emulated HID Prox card id"""
         resp = self.device.send_cmd_sync(Command.HIDPROX_GET_EMU_ID)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack(">BIBIBH", resp.data[:13])
         return resp
 
     @expect_response(Status.SUCCESS)
-    def ioprox_set_emu_id(self, id: bytes):
-        """
-        Set the card number emulated by ioProx.
+    def ioprox_set_emu_id(self, id: bytes) -> None:
+        """Set the card number emulated by ioProx.
 
-        :param id_bytes: byte of the card number
-        :return:
+        Args:
+            id: Card ID bytes
         """
         if len(id) != 16:
             raise ValueError("The id bytes length must equal 16")
         return self.device.send_cmd_sync(Command.IOPROX_SET_EMU_ID, id)
 
     @expect_response(Status.SUCCESS)
-    def ioprox_get_emu_id(self):
-        """
-        Get the emulated ioProx card id
-        """
+    def ioprox_get_emu_id(self) -> tuple[int, int, int, bytes, int, int, int, int]:
+        """Get the emulated ioProx card id"""
         resp = self.device.send_cmd_sync(Command.IOPROX_GET_EMU_ID)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack(">BBH8sBBBB", resp.data[:16])
         return resp
 
     @expect_response(Status.SUCCESS)
-    def idteck_set_emu_id(self, id: bytes):
-        """
-        Set the 64-bit IDTECK frame emulated on the active slot.
+    def idteck_set_emu_id(self, id: bytes) -> None:
+        """Set the 64-bit IDTECK frame emulated on the active slot.
 
-        :param id: 8 bytes (preamble + card data, big-endian)
+        Args:
+            id: 8 bytes (preamble + card data, big-endian)
         """
         if len(id) != 8:
             raise ValueError("The id bytes length must equal 8")
         return self.device.send_cmd_sync(Command.IDTECK_SET_EMU_ID, id)
 
     @expect_response(Status.SUCCESS)
-    def idteck_get_emu_id(self):
-        """
-        Get the emulated IDTECK 64-bit frame.
-        """
+    def idteck_get_emu_id(self) -> bytes:
+        """Get the emulated IDTECK 64-bit frame."""
         resp = self.device.send_cmd_sync(Command.IDTECK_GET_EMU_ID)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[:8]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def viking_set_emu_id(self, id: bytes):
-        """
-        Set the card number emulated by Viking.
+    def viking_set_emu_id(self, id: bytes) -> None:
+        """Set the card number emulated by Viking.
 
-        :param id_bytes: byte of the card number
-        :return:
+        Args:
+            id: Card ID bytes
         """
         if len(id) != 4:
             raise ValueError("The id bytes length must equal 4")
@@ -1290,21 +1234,18 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.VIKING_SET_EMU_ID, data)
 
     @expect_response(Status.SUCCESS)
-    def viking_get_emu_id(self):
-        """
-        Get the emulated Viking card id
-        """
+    def viking_get_emu_id(self) -> bytes:
+        """Get the emulated Viking card id"""
         resp = self.device.send_cmd_sync(Command.VIKING_GET_EMU_ID)
         resp.parsed = resp.data
         return resp
 
     @expect_response(Status.SUCCESS)
-    def pac_set_emu_id(self, id: bytes):
-        """
-        Set the card ID emulated by PAC/Stanley.
+    def pac_set_emu_id(self, id: bytes) -> None:
+        """Set the card ID emulated by PAC/Stanley.
 
-        :param id: 8-byte ASCII card ID
-        :return:
+        Args:
+            id: 8-byte ASCII card ID
         """
         if len(id) != 8:
             raise ValueError("The id bytes length must equal 8")
@@ -1312,21 +1253,18 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.PAC_SET_EMU_ID, data)
 
     @expect_response(Status.SUCCESS)
-    def pac_get_emu_id(self):
-        """
-        Get the emulated PAC/Stanley card ID
-        """
+    def pac_get_emu_id(self) -> bytes:
+        """Get the emulated PAC/Stanley card ID"""
         resp = self.device.send_cmd_sync(Command.PAC_GET_EMU_ID)
         resp.parsed = resp.data[:8]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def jablotron_set_emu_id(self, id: bytes):
-        """
-        Set the card number emulated by Jablotron.
+    def jablotron_set_emu_id(self, id: bytes) -> None:
+        """Set the card number emulated by Jablotron.
 
-        :param id: 5-byte Jablotron card ID
-        :return:
+        Args:
+            id: 5-byte Jablotron card ID
         """
         if len(id) != 5:
             raise ValueError("The id bytes length must equal 5")
@@ -1334,44 +1272,36 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.JABLOTRON_SET_EMU_ID, data)
 
     @expect_response(Status.SUCCESS)
-    def jablotron_get_emu_id(self):
-        """
-        Get the emulated Jablotron card id
-        """
+    def jablotron_get_emu_id(self) -> bytes:
+        """Get the emulated Jablotron card id"""
         resp = self.device.send_cmd_sync(Command.JABLOTRON_GET_EMU_ID)
         resp.parsed = resp.data[:5]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_detection_enable(self, enabled: bool):
-        """
-        Set whether to enable the detection of the current card slot.
+    def mf1_set_detection_enable(self, enabled: bool) -> None:
+        """Set whether to enable the detection of the current card slot.
 
-        :param enable: Whether to enable
-        :return:
+        Args:
+            enabled: Whether to enable
         """
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF1_SET_DETECTION_ENABLE, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_get_detection_count(self):
-        """
-        Get the statistics of the current detection records.
-
-        :return:
-        """
+    def mf1_get_detection_count(self) -> int:
+        """Get the statistics of the current detection records."""
         resp = self.device.send_cmd_sync(Command.MF1_GET_DETECTION_COUNT)
         if resp.status == Status.SUCCESS:
             (resp.parsed,) = struct.unpack("!I", resp.data)
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf1_get_detection_log(self, index: int):
-        """
-        Get detection logs from the specified index position.
+    def mf1_get_detection_log(self, index: int) -> list[dict[str, Any]]:
+        """Get detection logs from the specified index position.
 
-        :param index: start index
-        :return:
+        Args:
+            index: start index
         """
         data = struct.pack("!I", index)
         resp = self.device.send_cmd_sync(Command.MF1_GET_DETECTION_LOG, data)
@@ -1399,47 +1329,37 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_detection_enable(self):
-        """
-        Get whether NTAG password detection is enabled.
-
-        :return:
-        """
+    def mf0_ntag_get_detection_enable(self) -> bool:
+        """Get whether NTAG password detection is enabled."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_DETECTION_ENABLE)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!B", resp.data)[0] == 1
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_set_detection_enable(self, enabled: bool):
-        """
-        Set whether to enable NTAG password detection.
+    def mf0_ntag_set_detection_enable(self, enabled: bool) -> None:
+        """Set whether to enable NTAG password detection.
 
-        :param enable: Whether to enable
-        :return:
+        Args:
+            enabled: Whether to enable
         """
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF0_NTAG_SET_DETECTION_ENABLE, data)
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_detection_count(self):
-        """
-        Get the statistics of the current NTAG password detection records.
-
-        :return:
-        """
+    def mf0_ntag_get_detection_count(self) -> int:
+        """Get the statistics of the current NTAG password detection records."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_DETECTION_COUNT)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!I", resp.data)[0]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_detection_log(self, index: int):
-        """
-        Get NTAG password detection logs from the specified index position.
+    def mf0_ntag_get_detection_log(self, index: int) -> list[dict[str, Any]]:
+        """Get NTAG password detection logs from the specified index position.
 
-        :param index: start index
-        :return:
+        Args:
+            index: start index
         """
         data = struct.pack("!I", index)
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_DETECTION_LOG, data)
@@ -1455,52 +1375,42 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf1_write_emu_block_data(self, block_start: int, block_data: bytes):
-        """
-        Set the block data of the analog card of MF1.
+    def mf1_write_emu_block_data(self, block_start: int, block_data: bytes) -> None:
+        """Set the block data of the analog card of MF1.
 
-        :param block_start:  Start setting the location of block data, including this location
-        :param block_data:  The byte buffer of the block data to be set can contain multiple block data,
-                            automatically from block_start  increment
-        :return:
+        Args:
+            block_start: Start setting the location of block data, including this location
+            block_data: The byte buffer of the block data to be set can contain multiple block data, automatically from block_start  increment
         """
         data = struct.pack(f"!B{len(block_data)}s", block_start, block_data)
         return self.device.send_cmd_sync(Command.MF1_WRITE_EMU_BLOCK_DATA, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_read_emu_block_data(self, block_start: int, block_count: int):
-        """
-        Gets data for selected block range
-        """
+    def mf1_read_emu_block_data(self, block_start: int, block_count: int) -> bytes:
+        """Gets data for selected block range"""
         data = struct.pack("!BB", block_start, block_count)
         resp = self.device.send_cmd_sync(Command.MF1_READ_EMU_BLOCK_DATA, data)
         resp.parsed = resp.data
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mfu_get_emu_pages_count(self):
-        """
-        Gets the number of pages available in the current MF0 / NTAG slot
-        """
+    def mfu_get_emu_pages_count(self) -> int:
+        """Gets the number of pages available in the current MF0 / NTAG slot"""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_PAGE_COUNT)
         resp.parsed = resp.data[0]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mfu_read_emu_page_data(self, page_start: int, page_count: int):
-        """
-        Gets data for selected block range
-        """
+    def mfu_read_emu_page_data(self, page_start: int, page_count: int) -> bytes:
+        """Gets data for selected block range"""
         data = struct.pack("!BB", page_start, page_count)
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_READ_EMU_PAGE_DATA, data)
         resp.parsed = resp.data
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mfu_write_emu_page_data(self, page_start: int, data: bytes):
-        """
-        Gets data for selected block range
-        """
+    def mfu_write_emu_page_data(self, page_start: int, data: bytes) -> None:
+        """Gets data for selected block range"""
         count = len(data) >> 2
 
         assert (len(data) % 4) == 0
@@ -1512,9 +1422,7 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def mfu_read_emu_counter_data(self, index: int) -> tuple[int, bool]:
-        """
-        Gets data for selected counter
-        """
+        """Gets data for selected counter"""
         data = struct.pack("!B", index)
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_COUNTER_DATA, data)
         if resp.status == Status.SUCCESS:
@@ -1525,10 +1433,13 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mfu_write_emu_counter_data(self, index: int, value: int, reset_tearing: bool):
-        """
-        Sets data for selected counter
-        """
+    def mfu_write_emu_counter_data(
+        self,
+        index: int,
+        value: int,
+        reset_tearing: bool,
+    ) -> None:
+        """Sets data for selected counter"""
         data = struct.pack(
             "!BBBB",
             index | (int(reset_tearing) << 7),
@@ -1540,10 +1451,8 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mfu_reset_auth_cnt(self):
-        """
-        Resets authentication counter
-        """
+    def mfu_reset_auth_cnt(self) -> int:
+        """Resets authentication counter"""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_RESET_AUTH_CNT, bytes())
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[0]
@@ -1551,16 +1460,19 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def hf14a_set_anti_coll_data(
-        self, uid: bytes, atqa: bytes, sak: bytes, ats: bytes = b""
-    ):
-        """
-        Set anti-collision data of current HF slot (UID/SAK/ATQA/ATS).
+        self,
+        uid: bytes,
+        atqa: bytes,
+        sak: bytes,
+        ats: bytes = b'',
+    ) -> None:
+        """Set anti-collision data of current HF slot (UID/SAK/ATQA/ATS).
 
-        :param uid:  uid bytes
-        :param atqa: atqa bytes
-        :param sak:  sak bytes
-        :param ats:  ats bytes (optional)
-        :return:
+        Args:
+            uid: uid bytes
+            atqa: atqa bytes
+            sak: sak bytes
+            ats: ats bytes (optional)
         """
         data = struct.pack(
             f"!B{len(uid)}s2s1sB{len(ats)}s", len(uid), uid, atqa, sak, len(ats), ats
@@ -1568,14 +1480,18 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.HF14A_SET_ANTI_COLL_DATA, data)
 
     @expect_response(Status.SUCCESS)
-    def set_slot_tag_nick(self, slot: SlotNumber, sense_type: TagSenseType, name: str):
-        """
-        Set the nick name of the slot.
+    def set_slot_tag_nick(
+        self,
+        slot: SlotNumber,
+        sense_type: TagSenseType,
+        name: str,
+    ) -> None:
+        """Set the nick name of the slot.
 
-        :param slot:  Card slot number
-        :param sense_type:  field type
-        :param name:  Card slot nickname
-        :return:
+        Args:
+            slot: Card slot number
+            sense_type: field type
+            name: Card slot nickname
         """
         encoded_name = name.encode(encoding="utf8")
         if len(encoded_name) > 32:
@@ -1587,13 +1503,12 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.SET_SLOT_TAG_NICK, data)
 
     @expect_response(Status.SUCCESS)
-    def get_slot_tag_nick(self, slot: SlotNumber, sense_type: TagSenseType):
-        """
-        Get the nick name of the slot.
+    def get_slot_tag_nick(self, slot: SlotNumber, sense_type: TagSenseType) -> str:
+        """Get the nick name of the slot.
 
-        :param slot:  Card slot number
-        :param sense_type:  field type
-        :return:
+        Args:
+            slot: Card slot number
+            sense_type: field type
         """
         # SlotNumber() will raise error for us if slot not in slot range
         data = struct.pack("!BB", SlotNumber.to_fw(slot), sense_type)
@@ -1602,8 +1517,9 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_all_slot_nicks(self):
-        """Return a list of ``{"hf": str, "lf": str}`` nicknames for all 8 slots."""
+    def get_all_slot_nicks(self) -> list[dict[str, str]]:
+        """Return a list of `{"hf": str, "lf": str}` nicknames for all 8 slots.
+        """
         resp = self.device.send_cmd_sync(Command.GET_ALL_SLOT_NICKS, b"")
 
         slots = []
@@ -1642,29 +1558,25 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def delete_slot_tag_nick(self, slot: SlotNumber, sense_type: TagSenseType):
-        """
-        Delete the nick name of the slot.
+    def delete_slot_tag_nick(self, slot: SlotNumber, sense_type: TagSenseType) -> None:
+        """Delete the nick name of the slot.
 
-        :param slot:  Card slot number
-        :param sense_type:  field type
-        :return:
+        Args:
+            slot: Card slot number
+            sense_type: field type
         """
         # SlotNumber() will raise error for us if slot not in slot range
         data = struct.pack("!BB", SlotNumber.to_fw(slot), sense_type)
         return self.device.send_cmd_sync(Command.DELETE_SLOT_TAG_NICK, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_get_emulator_config(self):
-        """
-            Get array of Mifare Classic emulators settings:
-            [0] - mf1_is_detection_enable (mfkey32)
-            [1] - mf1_is_gen1a_magic_mode
-            [2] - mf1_is_gen2_magic_mode
-            [3] - mf1_is_use_mf1_coll_res (use UID/BCC/SAK/ATQA from 0 block)
-            [4] - mf1_get_write_mode
-
-        :return:
+    def mf1_get_emulator_config(self) -> dict[str, Any]:
+        """Get array of Mifare Classic emulators settings:
+        [0] - mf1_is_detection_enable (mfkey32)
+        [1] - mf1_is_gen1a_magic_mode
+        [2] - mf1_is_gen2_magic_mode
+        [3] - mf1_is_use_mf1_coll_res (use UID/BCC/SAK/ATQA from 0 block)
+        [4] - mf1_get_write_mode
         """
         resp = self.device.send_cmd_sync(Command.MF1_GET_EMULATOR_CONFIG)
         if resp.status == Status.SUCCESS:
@@ -1679,40 +1591,31 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_gen1a_mode(self, enabled: bool):
-        """
-        Set gen1a magic mode
-        """
+    def mf1_set_gen1a_mode(self, enabled: bool) -> None:
+        """Set gen1a magic mode"""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF1_SET_GEN1A_MODE, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_gen2_mode(self, enabled: bool):
-        """
-        Set gen2 magic mode
-        """
+    def mf1_set_gen2_mode(self, enabled: bool) -> None:
+        """Set gen2 magic mode"""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF1_SET_GEN2_MODE, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_block_anti_coll_mode(self, enabled: bool):
-        """
-        Set 0 block anti-collision data
-        """
+    def mf1_set_block_anti_coll_mode(self, enabled: bool) -> None:
+        """Set 0 block anti-collision data"""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF1_SET_BLOCK_ANTI_COLL_MODE, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_write_mode(self, mode: int):
-        """
-        Set write mode
-        """
+    def mf1_set_write_mode(self, mode: int) -> None:
+        """Set write mode"""
         data = struct.pack("!B", mode)
         return self.device.send_cmd_sync(Command.MF1_SET_WRITE_MODE, data)
 
-    def mf1_get_prng_type(self):
-        """
-        Get PRNG type used for MF1 auth nonce:
+    def mf1_get_prng_type(self) -> Response:
+        """Get PRNG type used for MF1 auth nonce:
           0 = Static  (fixed nonce)
           1 = Weak    (LFSR-based, predictable)
           2 = Hard    (unpredictable)
@@ -1723,43 +1626,31 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_prng_type(self, prng_type: int):
-        """
-        Set PRNG type (0=Static, 1=Weak, 2=Hard)
-        """
+    def mf1_set_prng_type(self, prng_type: int) -> None:
+        """Set PRNG type (0=Static, 1=Weak, 2=Hard)"""
         data = struct.pack("!B", prng_type)
         return self.device.send_cmd_sync(Command.MF1_SET_PRNG_TYPE, data)
 
     @expect_response(Status.SUCCESS)
-    def slot_data_config_save(self):
-        """
-        Update the configuration and data of the card slot to flash.
-        :return:
-        """
+    def slot_data_config_save(self) -> None:
+        """Update the configuration and data of the card slot to flash."""
         return self.device.send_cmd_sync(Command.SLOT_DATA_CONFIG_SAVE)
 
-    def enter_bootloader(self):
-        """
-        Reboot into DFU mode (bootloader)
-        :return:
-        """
+    def enter_bootloader(self) -> None:
+        """Reboot into DFU mode (bootloader)"""
         self.device.send_cmd_auto(Command.ENTER_BOOTLOADER, close=True)
 
     @expect_response(Status.SUCCESS)
-    def get_animation_mode(self):
-        """
-        Get animation mode value
-        """
+    def get_animation_mode(self) -> int:
+        """Get animation mode value"""
         resp = self.device.send_cmd_sync(Command.GET_ANIMATION_MODE)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[0]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_enabled_slots(self):
-        """
-        Get enabled slots
-        """
+    def get_enabled_slots(self) -> list[dict[str, int]]:
+        """Get enabled slots"""
         resp = self.device.send_cmd_sync(Command.GET_ENABLED_SLOTS)
         if resp.status == Status.SUCCESS:
             resp.parsed = [
@@ -1768,84 +1659,66 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def set_animation_mode(self, value: int):
-        """
-        Set animation mode value
-        """
+    def set_animation_mode(self, value: int) -> None:
+        """Set animation mode value"""
         data = struct.pack("!B", value)
         return self.device.send_cmd_sync(Command.SET_ANIMATION_MODE, data)
 
     @expect_response(Status.SUCCESS)
-    def get_sleep_timeout(self):
-        """
-        Get the wake timeout (in seconds) after a button wakeup
-        """
+    def get_sleep_timeout(self) -> int:
+        """Get the wake timeout (in seconds) after a button wakeup"""
         resp = self.device.send_cmd_sync(Command.GET_SLEEP_TIMEOUT)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!B", resp.data)[0]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def set_sleep_timeout(self, seconds: int):
-        """
-        Set the wake timeout (in seconds) after a button wakeup
-        """
+    def set_sleep_timeout(self, seconds: int) -> None:
+        """Set the wake timeout (in seconds) after a button wakeup"""
         data = struct.pack("!B", seconds)
         return self.device.send_cmd_sync(Command.SET_SLEEP_TIMEOUT, data)
 
     @expect_response(Status.SUCCESS)
-    def reset_settings(self):
-        """
-        Reset settings stored in flash memory
-        """
+    def reset_settings(self) -> bool:
+        """Reset settings stored in flash memory"""
         resp = self.device.send_cmd_sync(Command.RESET_SETTINGS)
         resp.parsed = resp.status == Status.SUCCESS
         return resp
 
     @expect_response(Status.SUCCESS)
-    def save_settings(self):
-        """
-        Store settings to flash memory
-        """
+    def save_settings(self) -> bool:
+        """Store settings to flash memory"""
         resp = self.device.send_cmd_sync(Command.SAVE_SETTINGS)
         resp.parsed = resp.status == Status.SUCCESS
         return resp
 
     @expect_response(Status.SUCCESS)
-    def wipe_fds(self):
-        """
-        Reset to factory settings
-        """
+    def wipe_fds(self) -> bool:
+        """Reset to factory settings"""
         resp = self.device.send_cmd_sync(Command.WIPE_FDS)
         resp.parsed = resp.status == Status.SUCCESS
         self.device.close()
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_battery_info(self):
-        """
-        Get battery info
-        """
+    def get_battery_info(self) -> tuple[int, int]:
+        """Get battery info"""
         resp = self.device.send_cmd_sync(Command.GET_BATTERY_INFO)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!HB", resp.data)
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_battery_info_ex(self):
-        """
-        Get battery info with condition hint
-        """
+    def get_battery_info_ex(self) -> tuple[int, int, int]:
+        """Get battery info with condition hint"""
         resp = self.device.send_cmd_sync(Command.GET_BATTERY_INFO_EX)
         if resp.status == Status.SUCCESS:
             resp.parsed = struct.unpack("!HBB", resp.data)
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_button_press_config(self, button: ButtonType):
-        """
-        Get config of button press function
-        """
+    def get_button_press_config(self, button: ButtonType) -> int:
+        """Get config of button press function"""
         data = struct.pack("!B", button)
         resp = self.device.send_cmd_sync(Command.GET_BUTTON_PRESS_CONFIG, data)
         if resp.status == Status.SUCCESS:
@@ -1854,19 +1727,17 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def set_button_press_config(
-        self, button: ButtonType, function: ButtonPressFunction
-    ):
-        """
-        Set config of button press function
-        """
+        self,
+        button: ButtonType,
+        function: ButtonPressFunction,
+    ) -> None:
+        """Set config of button press function"""
         data = struct.pack("!BB", button, function)
         return self.device.send_cmd_sync(Command.SET_BUTTON_PRESS_CONFIG, data)
 
     @expect_response(Status.SUCCESS)
-    def get_long_button_press_config(self, button: ButtonType):
-        """
-        Get config of long button press function
-        """
+    def get_long_button_press_config(self, button: ButtonType) -> int:
+        """Get config of long button press function"""
         data = struct.pack("!B", button)
         resp = self.device.send_cmd_sync(Command.GET_LONG_BUTTON_PRESS_CONFIG, data)
         if resp.status == Status.SUCCESS:
@@ -1875,19 +1746,17 @@ class ChameleonCMD:
 
     @expect_response(Status.SUCCESS)
     def set_long_button_press_config(
-        self, button: ButtonType, function: ButtonPressFunction
-    ):
-        """
-        Set config of long button press function
-        """
+        self,
+        button: ButtonType,
+        function: ButtonPressFunction,
+    ) -> None:
+        """Set config of long button press function"""
         data = struct.pack("!BB", button, function)
         return self.device.send_cmd_sync(Command.SET_LONG_BUTTON_PRESS_CONFIG, data)
 
     @expect_response(Status.SUCCESS)
-    def set_ble_connect_key(self, key: str):
-        """
-        Set config of ble connect key
-        """
+    def set_ble_connect_key(self, key: str) -> None:
+        """Set config of ble connect key"""
         data_bytes = key.encode(encoding="ascii")
 
         # check key length
@@ -1898,26 +1767,20 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.SET_BLE_PAIRING_KEY, data)
 
     @expect_response(Status.SUCCESS)
-    def get_ble_pairing_key(self):
-        """
-        Get config of ble connect key
-        """
+    def get_ble_pairing_key(self) -> str:
+        """Get config of ble connect key"""
         resp = self.device.send_cmd_sync(Command.GET_BLE_PAIRING_KEY)
         resp.parsed = resp.data.decode(encoding="ascii")
         return resp
 
     @expect_response(Status.SUCCESS)
-    def delete_all_ble_bonds(self):
-        """
-        From peer manager delete all bonds.
-        """
+    def delete_all_ble_bonds(self) -> None:
+        """From peer manager delete all bonds."""
         return self.device.send_cmd_sync(Command.DELETE_ALL_BLE_BONDS)
 
     @expect_response(Status.SUCCESS)
-    def get_device_capabilities(self):
-        """
-        Get list of commands that client understands
-        """
+    def get_device_capabilities(self) -> list[int]:
+        """Get list of commands that client understands"""
         try:
             resp = self.device.send_cmd_sync(Command.GET_DEVICE_CAPABILITIES)
         except CommandInvalidError:
@@ -1933,9 +1796,8 @@ class ChameleonCMD:
             return resp
 
     @expect_response(Status.SUCCESS)
-    def get_device_model(self):
-        """
-        Get device model
+    def get_device_model(self) -> int:
+        """Get device model
         0 - Chameleon Ultra
         1 - Chameleon Lite
         """
@@ -1946,9 +1808,8 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def get_device_settings(self):
-        """
-        Get all possible settings
+    def get_device_settings(self) -> dict[str, Any]:
+        """Get all possible settings
         For version 6:
         settings[0] = SETTINGS_CURRENT_VERSION; // current version
         settings[1] = settings_get_animation_config(); // animation mode
@@ -1997,12 +1858,8 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def hf14a_get_anti_coll_data(self):
-        """
-        Get anti-collision data from current HF slot (UID/SAK/ATQA/ATS)
-
-        :return:
-        """
+    def hf14a_get_anti_coll_data(self) -> dict[str, bytes]:
+        """Get anti-collision data from current HF slot (UID/SAK/ATQA/ATS)"""
         resp = self.device.send_cmd_sync(Command.HF14A_GET_ANTI_COLL_DATA)
         if resp.status == Status.SUCCESS and len(resp.data) > 0:
             # uidlen[1]|uid[uidlen]|atqa[2]|sak[1]|atslen[1]|ats[atslen]
@@ -2019,7 +1876,7 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_uid_magic_mode(self):
+    def mf0_ntag_get_uid_magic_mode(self) -> bool:
         """Get whether Ultralight/NTAG magic UID mode is enabled on the active slot."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_UID_MAGIC_MODE)
         if resp.status == Status.SUCCESS:
@@ -2027,14 +1884,14 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_set_uid_magic_mode(self, enabled: bool):
+    def mf0_ntag_set_uid_magic_mode(self, enabled: bool) -> None:
         """Enable or disable Ultralight/NTAG magic UID mode on the active slot."""
         return self.device.send_cmd_sync(
             Command.MF0_NTAG_SET_UID_MAGIC_MODE, struct.pack("?", enabled)
         )
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_version_data(self):
+    def mf0_ntag_get_version_data(self) -> bytes:
         """Get the 8-byte GET_VERSION response configured for the active MF0/NTAG slot."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_VERSION_DATA)
         if resp.status == Status.SUCCESS:
@@ -2042,13 +1899,13 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_set_version_data(self, data: bytes):
+    def mf0_ntag_set_version_data(self, data: bytes) -> None:
         """Set the 8-byte GET_VERSION response on the active MF0/NTAG slot."""
         assert len(data) == 8
         return self.device.send_cmd_sync(Command.MF0_NTAG_SET_VERSION_DATA, data)
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_signature_data(self):
+    def mf0_ntag_get_signature_data(self) -> bytes:
         """Get the 32-byte originality signature configured on the active MF0/NTAG slot."""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_SIGNATURE_DATA)
         if resp.status == Status.SUCCESS:
@@ -2056,35 +1913,31 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_set_signature_data(self, data: bytes):
+    def mf0_ntag_set_signature_data(self, data: bytes) -> None:
         """Set the 32-byte originality signature on the active MF0/NTAG slot."""
         assert len(data) == 32
         return self.device.send_cmd_sync(Command.MF0_NTAG_SET_SIGNATURE_DATA, data)
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_get_write_mode(self):
-        """
-        Get write mode for MF0/NTAG
-        """
+    def mf0_ntag_get_write_mode(self) -> int:
+        """Get write mode for MF0/NTAG"""
         resp = self.device.send_cmd_sync(Command.MF0_NTAG_GET_WRITE_MODE)
         if resp.status == Status.SUCCESS:
             resp.parsed = resp.data[0]
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf0_ntag_set_write_mode(self, mode: int):
-        """
-        Set write mode for MF0/NTAG
-        """
+    def mf0_ntag_set_write_mode(self, mode: int) -> None:
+        """Set write mode for MF0/NTAG"""
         data = struct.pack("!B", mode)
         return self.device.send_cmd_sync(Command.MF0_NTAG_SET_WRITE_MODE, data)
 
     @expect_response(Status.SUCCESS)
-    def get_ble_pairing_enable(self):
-        """
-        Is ble pairing enable?
+    def get_ble_pairing_enable(self) -> bool:
+        """Is ble pairing enable?
 
-        :return: True if pairing is enable, False if pairing disabled
+        Returns:
+            True if pairing is enable, False if pairing disabled
         """
         resp = self.device.send_cmd_sync(Command.GET_BLE_PAIRING_ENABLE)
         if resp.status == Status.SUCCESS:
@@ -2092,13 +1945,13 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def set_ble_pairing_enable(self, enabled: bool):
+    def set_ble_pairing_enable(self, enabled: bool) -> None:
         """Enable or disable BLE passkey pairing requirement on the device."""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.SET_BLE_PAIRING_ENABLE, data)
 
     @expect_response(Status.SUCCESS)
-    def mf1_get_field_off_do_reset(self):
+    def mf1_get_field_off_do_reset(self) -> bool:
         """Return whether Mifare Classic emulation resets state on RF field loss."""
         resp = self.device.send_cmd_sync(Command.MF1_GET_FIELD_OFF_DO_RESET)
         if resp.status == Status.SUCCESS:
@@ -2106,35 +1959,31 @@ class ChameleonCMD:
         return resp
 
     @expect_response(Status.SUCCESS)
-    def mf1_set_field_off_do_reset(self, enabled: bool):
+    def mf1_set_field_off_do_reset(self, enabled: bool) -> None:
         """Configure whether Mifare Classic emulation resets state on RF field loss."""
         data = struct.pack("!B", enabled)
         return self.device.send_cmd_sync(Command.MF1_SET_FIELD_OFF_DO_RESET, data)
 
     @expect_response(Status.SUCCESS)
-    def get_long_press_threshold(self):
-        """
-        Get the long button press threshold (in ms)
-        """
+    def get_long_press_threshold(self) -> int:
+        """Get the long button press threshold (in ms)"""
         resp = self.device.send_cmd_sync(Command.GET_LONG_PRESS_THRESHOLD)
         if resp.status == Status.SUCCESS:
             (resp.parsed,) = struct.unpack("!H", resp.data)
         return resp
 
     @expect_response(Status.SUCCESS)
-    def set_long_press_threshold(self, duration: int):
-        """
-        Set the long button press threshold (in ms)
-        """
+    def set_long_press_threshold(self, duration: int) -> None:
+        """Set the long button press threshold (in ms)"""
         data = struct.pack("!H", duration)
         return self.device.send_cmd_sync(Command.SET_LONG_PRESS_THRESHOLD, data)
 
-    def seos_read_emu_data(self):
+    def seos_read_emu_data(self) -> Response:
         """Read SEOS emulation payload, OID, tag, diversifier, and algorithm IDs from the active slot."""
         resp = self.device.send_cmd_sync(Command.SEOS_READ_EMU_DATA, None)
         resp.parsed = {}
 
-        def extract_next():
+        def extract_next() -> bytes:
             length = resp.data[0]
             value = resp.data[1 : length + 1]
             resp.data = resp.data[length + 1 :]
@@ -2168,7 +2017,7 @@ class ChameleonCMD:
         diversifier: bytes,
         hash_alg: int,
         encr_alg: int,
-    ):
+    ) -> None:
         """Write SEOS emulation data fields and algorithm parameters to the active slot."""
         data = bytes([len(data)]) + data
         oid = bytes([len(oid)]) + oid
@@ -2185,7 +2034,7 @@ class ChameleonCMD:
         return self.device.send_cmd_sync(Command.SEOS_WRITE_EMU_DATA, payload)
 
     @expect_response(Status.SUCCESS)
-    def seos_write_emu_keys(self, auth: bytes, privenc: bytes, privmac: bytes):
+    def seos_write_emu_keys(self, auth: bytes, privenc: bytes, privmac: bytes) -> None:
         """Write SEOS authentication, privacy encryption, and privacy MAC keys to the active slot."""
         payload = auth + privenc + privmac
         return self.device.send_cmd_sync(Command.SEOS_WRITE_EMU_KEYS, payload)

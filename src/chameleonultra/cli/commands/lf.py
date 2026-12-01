@@ -1,4 +1,4 @@
-"""CLI command module: ``lf``."""
+"""CLI command module: `lf`."""
 
 from __future__ import annotations
 

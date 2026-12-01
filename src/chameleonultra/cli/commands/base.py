@@ -1,4 +1,4 @@
-"""CLI command module: ``base``."""
+"""CLI command module: `base`."""
 
 from __future__ import annotations
 
@@ -82,35 +82,23 @@ class BaseCLIUnit:
         return self._device_cmd
 
     def args_parser(self) -> ArgumentParserNoExit:
-        """
-            CMD unit args.
-
-        :return:
-        """
+        """Build the argument parser for this CLI command."""
         raise NotImplementedError("Please implement this")
 
-    def before_exec(self, args: argparse.Namespace):
-        """
-            Call a function before exec cmd.
+    def before_exec(self, args: argparse.Namespace) -> bool:
+        """Run pre-execution checks before `on_exec`.
 
-        :return: function references
+        Returns:
+            `True` to proceed with command execution, `False` to abort.
         """
         return True
 
-    def on_exec(self, args: argparse.Namespace):
-        """
-            Call a function on cmd match.
-
-        :return: function references
-        """
+    def on_exec(self, args: argparse.Namespace) -> None:
+        """Execute the CLI command with parsed arguments."""
         raise NotImplementedError("Please implement this")
 
-    def after_exec(self, args: argparse.Namespace):
-        """
-            Call a function after exec cmd.
-
-        :return: function references
-        """
+    def after_exec(self, args: argparse.Namespace) -> bool:
+        """Run cleanup hooks after `on_exec` completes."""
         return True
 
     @staticmethod

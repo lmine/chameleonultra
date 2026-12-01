@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
-from typing import Union
+from collections.abc import Callable, Iterable
+from typing import Any, NoReturn, TypeVar, Union
 
 from prompt_toolkit.completion import Completer, NestedCompleter, WordCompleter
-from prompt_toolkit.completion.base import Completion
+from prompt_toolkit.completion.base import CompleteEvent, Completion
 from prompt_toolkit.document import Document
 
 from chameleonultra.cli.formatting import CC, CG, CR, color_string
+
+_T = TypeVar("_T")
 
 
 class ArgsParserError(Exception):
@@ -17,11 +20,11 @@ class ArgsParserError(Exception):
 
 
 class ParserExitIntercept(Exception):
-    """Raised instead of ``SystemExit`` when ``--help`` is requested in REPL mode."""
+    """Raised instead of `SystemExit` when `--help` is requested in REPL mode."""
 
 
 class ArgumentParserNoExit(argparse.ArgumentParser):
-    """``ArgumentParser`` subclass that raises exceptions instead of exiting the process."""
+    """`ArgumentParser` subclass that raises exceptions instead of exiting the process."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -29,18 +32,18 @@ class ArgumentParserNoExit(argparse.ArgumentParser):
         self.description = "Please enter correct parameters"
         self.help_requested = False
 
-    def exit(self, status: int = 0, message: Union[str, None] = None):
+    def exit(self, status: int = 0, message: Union[str, None] = None) -> NoReturn:
         if message:
             raise ParserExitIntercept(message)
         raise ParserExitIntercept("")
 
-    def error(self, message: str):
+    def error(self, message: str) -> NoReturn:
         args = {"prog": self.prog, "message": message}
         raise ArgsParserError("%(prog)s: error: %(message)s\n" % args)
 
 
 def print_help(self) -> None:
-    """Colorize ``argparse`` help output for interactive REPL commands."""
+    """Colorize `argparse` help output for interactive REPL commands."""
     print("-" * 80)
     print(color_string((CR, self.prog)))
 
@@ -124,10 +127,10 @@ class CLITree:
         self.children.append(child)
         return child
 
-    def command(self, name: str):
-        """Decorator registering a ``BaseCLIUnit`` subclass under this group."""
+    def command(self, name: str) -> Callable[[type[_T]], type[_T]]:
+        """Decorator registering a `BaseCLIUnit` subclass under this group."""
 
-        def decorator(cls):
+        def decorator(cls: type[_T]) -> type[_T]:
             self.children.append(
                 CLITree(
                     name=name,
@@ -141,9 +144,14 @@ class CLITree:
 
 
 class CustomNestedCompleter(NestedCompleter):
-    """``NestedCompleter`` built recursively from a :class:`CLITree`."""
+    """`NestedCompleter` built recursively from a `CLITree`."""
 
-    def __init__(self, options, ignore_case: bool = True, meta_dict: dict | None = None) -> None:
+    def __init__(
+        self,
+        options: dict[str, Any],
+        ignore_case: bool = True,
+        meta_dict: dict[str, Any] | None = None,
+    ) -> None:
         self.options = options
         self.ignore_case = ignore_case
         self.meta_dict = meta_dict or {}
@@ -165,7 +173,9 @@ class CustomNestedCompleter(NestedCompleter):
                 meta_dict[child_node.name] = child_node.help_text
         return cls(options, meta_dict=meta_dict)
 
-    def get_completions(self, document, complete_event):
+    def get_completions(
+        self, document: Document, complete_event: CompleteEvent
+    ) -> Iterable[Completion]:
         text = document.text_before_cursor.lstrip()
         stripped_len = len(document.text_before_cursor) - len(text)
 
@@ -190,16 +200,18 @@ class CustomNestedCompleter(NestedCompleter):
 
 
 class ArgparseCompleter(Completer):
-    """``prompt_toolkit`` completer for an ``ArgumentParserNoExit`` instance."""
+    """`prompt_toolkit` completer for an `ArgumentParserNoExit` instance."""
 
     def __init__(self, parser: ArgumentParserNoExit) -> None:
         self.parser = parser
 
-    def check_tokens(self, parsed, unparsed):
-        suggestions = {}
+    def check_tokens(
+        self, parsed: list[str], unparsed: list[str]
+    ) -> tuple[list[str], list[str], dict[str, Any]]:
+        suggestions: dict[str, Any] = {}
 
-        def check_arg(tokens):
-            return tokens and tokens[0].startswith("-")
+        def check_arg(tokens: list[str]) -> bool:
+            return bool(tokens and tokens[0].startswith("-"))
 
         if not parsed and not unparsed:
             for action in self.parser._actions:
@@ -243,7 +255,9 @@ class ArgparseCompleter(Completer):
 
         return parsed, unparsed, suggestions
 
-    def get_completions(self, document, complete_event):
+    def get_completions(
+        self, document: Document, complete_event: CompleteEvent
+    ) -> Iterable[Completion]:
         text = document.text_before_cursor
         word_before_cursor = document.text_before_cursor.split(" ")[-1]
         _, _, suggestions = self.check_tokens([], text.split())

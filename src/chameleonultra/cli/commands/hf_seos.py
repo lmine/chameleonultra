@@ -1,4 +1,4 @@
-"""CLI command module: ``hf_seos``."""
+"""CLI command module: `hf_seos`."""
 
 from __future__ import annotations
 

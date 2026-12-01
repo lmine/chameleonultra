@@ -1,4 +1,4 @@
-"""CLI command module: ``emv``."""
+"""CLI command module: `emv`."""
 
 from __future__ import annotations
 

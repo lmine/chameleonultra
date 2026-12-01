@@ -165,7 +165,7 @@ hardnested_first_byte_sum: int = 0
 
 
 def evenparity32(n: int) -> int:
-    """Compute even parity of a 32-bit integer (``nt_enc``)."""
+    """Compute even parity of a 32-bit integer (`nt_enc`)."""
     ret = 0
     for i in range(32):
         if (n & (1 << i)) != 0:
@@ -174,9 +174,9 @@ def evenparity32(n: int) -> int:
 
 
 def check_nonce_unique_sum(nt: int, par: int) -> None:
-    """Record a unique first byte of ``nt_enc`` and accumulate its parity sum.
+    """Record a unique first byte of `nt_enc` and accumulate its parity sum.
 
-    Note: not thread-safe; call :func:`reset` before each acquisition run.
+    Note: not thread-safe; call `reset` before each acquisition run.
     """
     global hardnested_first_byte_sum, hardnested_first_byte_num
     first_byte = nt >> 24
@@ -206,7 +206,7 @@ def _swap_endian(x: int) -> int:
 
 
 def prng_successor(x: int, n: int) -> int:
-    """Advance the 16/32-bit Mifare Classic PRNG state ``x`` by ``n`` steps."""
+    """Advance the 16/32-bit Mifare Classic PRNG state `x` by `n` steps."""
     x = _swap_endian(x)
     while n > 0:
         x = (x >> 1) | ((((x >> 16) ^ (x >> 18) ^ (x >> 19) ^ (x >> 21)) & 0x1) << 31)
@@ -222,7 +222,7 @@ def reconstruct_full_nt(response_data: bytes, offset: int) -> int:
 
 
 def parity_to_str(nt_par_err: int) -> str:
-    """Format a 4-bit Mifare parity error nibble as a 4-character ``'0'/'1'`` string."""
+    """Format a 4-bit Mifare parity error nibble as a 4-character `'0'/'1'` string."""
     return "".join(
         [
             str((nt_par_err >> 3) & 1),
@@ -242,10 +242,10 @@ def odd_parity_byte(value: int) -> int:
 
 
 def expect_response(accepted_responses: Union[int, list[int]]) -> Callable[..., Any]:
-    """Decorator validating that a :class:`Response` has an expected status code.
+    """Decorator validating that a `Response` has an expected status code.
 
-    On success, returns ``response.parsed``. Otherwise raises
-    :class:`UnexpectedResponseError` with a human-readable :class:`Status` message.
+    On success, returns `response.parsed`. Otherwise raises
+    `UnexpectedResponseError` with a human-readable `Status` message.
     """
     if isinstance(accepted_responses, int):
         accepted_responses = [accepted_responses]

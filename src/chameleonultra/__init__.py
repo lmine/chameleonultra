@@ -62,7 +62,7 @@ _TRANSPORT_EXPORTS = {
 
 
 def __getattr__(name: str) -> Any:
-    """Lazily import transport symbols so ``chameleonultra.protocol`` stays dependency-free."""
+    """Lazily import transport symbols so `chameleonultra.protocol` stays dependency-free."""
     if name in _TRANSPORT_EXPORTS:
         from chameleonultra import transports
 

@@ -1,7 +1,10 @@
 # chameleonultra
 
+[![Documentation Status](https://readthedocs.org/projects/chameleonultra/badge/?version=latest)](https://chameleonultra.readthedocs.io/en/latest/?badge=latest)
+
 Standalone Python protocol library, pluggable transports (USB serial, native BLE, TCP), and interactive CLI client for the **Chameleon Ultra / Lite**, extracted from [RfidResearchGroup/ChameleonUltra](https://github.com/RfidResearchGroup/ChameleonUltra) (commit `6009a5fb8adbb92d3efb548eaac9e501bd179801`) and restructured as a standard `src/`-layout Python package.
 
+- **Documentation:** [https://chameleonultra.readthedocs.io](https://chameleonultra.readthedocs.io)
 - **License:** GPL-3.0 (see [LICENSE](LICENSE))
 - **Protocol & firmware maintenance guide:** [docs/protocol.md](docs/protocol.md)
 
